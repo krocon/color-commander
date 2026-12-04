@@ -1,0 +1,100 @@
+<div class="image-layout">
+  <header class="image-toolbar">
+    <div class="toolbar-left">
+      <h1 class="studio-heading">Extract Theme from Image</h1>
+      <button type="button" class="cc-btn cc-btn-primary" (click)="onPickImage()">
+        Open Image…
+      </button>
+      <span class="file-name cc-mono">{{ imageName() }}</span>
+    </div>
+
+    <div class="mood-bar" role="group" aria-label="Color mood">
+      @for (m of moods; track m.id) {
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="mood() === m.id"
+          (click)="setMood(m.id)"
+        >
+          {{ m.label }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="image-workspace">
+    <!-- Interactive Image Canvas with Draggable Sample Loupes -->
+    <div class="image-frame">
+      @if (imageSrc()) {
+        <div #imageStage class="image-stage">
+          <img [src]="imageSrc()" [alt]="imageName()" class="preview-img" draggable="false" />
+          @for (sw of swatchInfos(); track sw.pin.id) {
+            <button
+              type="button"
+              class="sample-pin cc-swatch-surface"
+              [style.left.%]="sw.pin.x * 100"
+              [style.top.%]="sw.pin.y * 100"
+              [style.background-color]="sw.pin.hex"
+              [style.color]="sw.info.bestTextColor"
+              [attr.aria-label]="'Drag sample pin ' + (sw.index + 1) + ': ' + sw.pin.hex"
+              (pointerdown)="onPinDown(sw.pin.id, $event)"
+              (pointermove)="onPinMove($event)"
+              (pointerup)="onPinUp($event)"
+            >
+              <span>{{ sw.index + 1 }}</span>
+            </button>
+          }
+        </div>
+      }
+      <p class="pin-hint">Drag any numbered pin across the image to sample a custom color live.</p>
+    </div>
+
+    <!-- Dominant Extracted Swatches -->
+    <div class="extracted-stripes">
+      @for (sw of swatchInfos(); track sw.pin.id) {
+        <div
+          class="img-stripe cc-swatch-surface"
+          [style.background-color]="sw.info.hex"
+          [style.color]="sw.info.bestTextColor"
+        >
+          <span class="stripe-num cc-mono">#{{ sw.index + 1 }}</span>
+          <div class="stripe-vals">
+            <button
+              type="button"
+              class="stripe-hex cc-mono"
+              [style.color]="sw.info.bestTextColor"
+              (click)="store.copyValue(sw.info.hex, 'HEX')"
+            >
+              {{ sw.info.hex.toUpperCase() }}
+            </button>
+            <button
+              type="button"
+              class="stripe-sub cc-mono"
+              [style.color]="sw.info.bestTextColor"
+              (click)="store.copyValue(sw.info.oklchString, 'OKLCH')"
+            >
+              {{ sw.info.oklchString }}
+            </button>
+            <button
+              type="button"
+              class="stripe-sub cc-mono"
+              [style.color]="sw.info.bestTextColor"
+              (click)="store.copyValue(sw.info.rgbString, 'RGB')"
+            >
+              {{ sw.info.rgbString }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <footer class="image-footer">
+    <button type="button" class="cc-btn" (click)="sendToWheel()">Open in Color Wheel</button>
+    <button type="button" class="cc-btn" (click)="sendToGradient()">Build Gradient</button>
+    <button type="button" class="cc-btn" (click)="openInAnalyze()">Inspect / Export</button>
+    <button type="button" class="cc-btn cc-btn-primary" (click)="savePalette()">
+      Save Palette
+    </button>
+  </footer>
+</div>

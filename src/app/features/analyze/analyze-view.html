@@ -1,0 +1,504 @@
+<div class="analyze-shell">
+  <!-- Source Input Bar -->
+  <section class="source-bar" aria-label="Analyze source">
+    <form class="url-form" (submit)="onUrlSubmit($event)">
+      <label class="cc-sr-only" for="cc-url-input">Website URL</label>
+      <input
+        id="cc-url-input"
+        type="text"
+        class="cc-input url-input"
+        placeholder="Analyze website URL (e.g. github.com, stripe.com)…"
+        [value]="urlInput()"
+        (input)="urlInput.set($any($event.target).value)"
+      />
+      <button type="submit" class="cc-btn cc-btn-primary" [disabled]="store.busy()">
+        @if (store.busy()) {
+          Analyzing…
+        } @else {
+          Analyze URL
+        }
+      </button>
+    </form>
+
+    <div class="source-actions" role="group" aria-label="Document sources">
+      <button type="button" class="cc-btn" (click)="onOpenFiles()" [disabled]="store.busy()">
+        Open PDF / File…
+      </button>
+      <button
+        type="button"
+        class="cc-btn"
+        [attr.aria-pressed]="showPasteDrawer()"
+        (click)="showPasteDrawer.set(!showPasteDrawer())"
+      >
+        Paste CSS / HTML
+      </button>
+      <button type="button" class="cc-btn" (click)="onLoadSample()">Sample</button>
+    </div>
+  </section>
+
+  @if (store.error(); as err) {
+    <div class="notice notice-error" role="alert">
+      <span>{{ err }}</span>
+      <button type="button" class="cc-btn" (click)="store.error.set(null)">Dismiss</button>
+    </div>
+  }
+
+  @if (showPasteDrawer()) {
+    <section class="paste-drawer" aria-label="Paste CSS, HTML, SVG or JSON">
+      <div class="paste-header">
+        <span class="paste-title">Paste CSS, HTML, SVG, SCSS, or JSON tokens to analyze</span>
+        <div class="paste-actions">
+          <button type="button" class="cc-btn cc-btn-primary" (click)="onAnalyzePaste()">
+            Extract Colors
+          </button>
+          <button type="button" class="cc-btn" (click)="showPasteDrawer.set(false)">Close</button>
+        </div>
+      </div>
+      <div class="paste-editor-wrap">
+        <app-code-editor
+          label="Source code to extract colors from"
+          language="CSS"
+          [value]="pasteDraft()"
+          (valueChange)="pasteDraft.set($event)"
+        />
+      </div>
+    </section>
+  }
+
+  <!-- Metadata + View Mode Toolbar -->
+  <section class="toolbar-row">
+    <div class="source-meta">
+      <h1 class="source-title" [title]="store.analysis().sourceLabel">
+        {{ store.analysis().title }}
+      </h1>
+      <span class="meta-pill">{{ store.displayedColors().length }} colors</span>
+      @if (store.analysis().cssVariables.length > 0) {
+        <span class="meta-pill">{{ store.analysis().cssVariables.length }} CSS vars</span>
+      }
+      <span class="meta-tag">{{ store.analysis().sourceType.toUpperCase() }}</span>
+    </div>
+
+    <div class="view-toolbar" role="toolbar" aria-label="Analysis views and actions">
+      <div class="segmented" role="group" aria-label="Display mode">
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="viewMode() === 'cards'"
+          (click)="viewMode.set('cards')"
+        >
+          Cards
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="viewMode() === 'stripes'"
+          (click)="viewMode.set('stripes')"
+        >
+          Stripes
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="viewMode() === 'table'"
+          (click)="viewMode.set('table')"
+        >
+          Table
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="viewMode() === 'vars'"
+          (click)="viewMode.set('vars')"
+        >
+          CSS Vars ({{ store.analysis().cssVariables.length }})
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="viewMode() === 'code'"
+          (click)="viewMode.set('code')"
+        >
+          Code & Export
+        </button>
+      </div>
+
+      <span class="toolbar-sep" role="separator" aria-orientation="vertical"></span>
+
+      <div class="toolbar-handoff" role="group" aria-label="Send to studio tools">
+        <button
+          type="button"
+          class="cc-btn"
+          title="Open top 5 in Color Wheel"
+          (click)="onSendToWheel()"
+        >
+          Wheel
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          title="Build Gradient from palette"
+          (click)="onSendToGradient()"
+        >
+          Gradient
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          title="Open Contrast Analyzer"
+          (click)="onSendToContrast()"
+        >
+          Contrast
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          title="Download PNG swatch card"
+          (click)="onDownloadPngSheet()"
+        >
+          PNG
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          title="Save to Explore library"
+          (click)="onSavePalette()"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filter / Sort / Dedupe Bar (for Cards, Stripes, Table) -->
+  @if (viewMode() === 'cards' || viewMode() === 'stripes' || viewMode() === 'table') {
+    <section class="filter-bar" aria-label="Filter and sort colors">
+      <input
+        type="search"
+        class="cc-input filter-input"
+        placeholder="Filter hex, oklch, tailwind, --variable, source…"
+        aria-label="Filter colors"
+        [value]="store.filterQuery()"
+        (input)="onFilterInput($event)"
+      />
+
+      <label class="inline-control">
+        <span>Sort</span>
+        <select class="cc-select" [value]="store.sortMode()" (change)="onSortChange($event)">
+          <option value="frequency">Dominance / Hits</option>
+          <option value="hue">Hue Spectrum</option>
+          <option value="lightness">Lightness (Dark → Light)</option>
+          <option value="chroma">Saturation / Chroma</option>
+          <option value="contrast">Contrast</option>
+        </select>
+      </label>
+
+      <label
+        class="inline-control merge-control"
+        title="Merge perceptually similar shades in OKLab"
+      >
+        <span>Merge ΔE</span>
+        <input
+          type="range"
+          min="0"
+          max="80"
+          step="5"
+          [value]="store.mergeThreshold() * 1000"
+          (input)="onMergeChange($event)"
+        />
+        <span class="cc-mono merge-val">{{ (store.mergeThreshold() * 100).toFixed(1) }}</span>
+      </label>
+
+      <span class="hint-text">Click swatch: HEX · Shift: RGB · Alt: OKLCH</span>
+    </section>
+  }
+
+  <!-- Main Dominant Content Canvas -->
+  <div class="stage">
+    @switch (viewMode()) {
+      @case ('cards') {
+        @if (store.displayedColors().length === 0) {
+          <div class="empty-state">
+            <p>No colors found. Drop a PDF, image, SVG, HTML, CSS, or Office document anywhere.</p>
+          </div>
+        } @else {
+          <div class="cards-grid">
+            @for (c of store.displayedColors(); track c.id) {
+              <article class="color-card" [class.selected]="store.selectedColor()?.id === c.id">
+                <button
+                  type="button"
+                  class="card-swatch cc-checker"
+                  [attr.aria-label]="'Copy ' + c.hexAlpha"
+                  title="Click: copy HEX · Shift+Click: RGB · Alt+Click: OKLCH"
+                  (click)="onSwatchClick(c, $event)"
+                >
+                  <span
+                    class="card-swatch-fill cc-swatch-surface"
+                    [style.background-color]="c.rgbString"
+                  >
+                    @if (c.percent !== undefined) {
+                      <span class="swatch-pct" [style.color]="c.bestTextColor"
+                        >{{ c.percent }}%</span
+                      >
+                    }
+                  </span>
+                </button>
+
+                <div class="card-meta">
+                  <button
+                    type="button"
+                    class="meta-line meta-hex cc-mono"
+                    title="Copy HEX"
+                    (click)="onCopyText(c.hexAlpha, 'HEX')"
+                  >
+                    {{ c.hexAlpha }}
+                  </button>
+                  <button
+                    type="button"
+                    class="meta-line cc-mono"
+                    title="Copy RGB"
+                    (click)="onCopyText(c.rgbString, 'RGB')"
+                  >
+                    {{ c.rgbString }}
+                  </button>
+                  <button
+                    type="button"
+                    class="meta-line cc-mono"
+                    title="Copy OKLCH"
+                    (click)="onCopyText(c.oklchString, 'OKLCH')"
+                  >
+                    {{ c.oklchString }}
+                  </button>
+                  <button
+                    type="button"
+                    class="meta-line cc-mono"
+                    title="Copy HSLA"
+                    (click)="onCopyText(c.hslString, 'HSLA')"
+                  >
+                    {{ c.hslString }}
+                  </button>
+
+                  <div class="card-footer">
+                    @if (c.variables.length > 0) {
+                      <button
+                        type="button"
+                        class="var-chip cc-mono"
+                        [title]="'Copy var(' + c.variables[0] + ')'"
+                        (click)="onCopyText('var(' + c.variables[0] + ')', 'CSS var')"
+                      >
+                        {{ c.variables[0] }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="tw-chip cc-mono"
+                        [title]="'Closest Tailwind: ' + c.tailwind.name"
+                        (click)="onCopyText(c.tailwind.name, 'Tailwind')"
+                      >
+                        {{ c.tailwind.exact ? '' : '≈ ' }}{{ c.tailwind.name }}
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="card-action-btn"
+                      title="Inspect contrast"
+                      (click)="onSendToContrast(c)"
+                    >
+                      Aa
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      }
+
+      @case ('stripes') {
+        <div class="stripes-stage">
+          @for (c of stripeColors(); track c.id) {
+            <div
+              class="stripe-col cc-swatch-surface"
+              [style.--swatch-bg]="c.hex"
+              [style.background-color]="c.rgbString"
+              [style.color]="c.bestTextColor"
+            >
+              <div class="stripe-top">
+                @if (c.variables.length > 0) {
+                  <span class="stripe-var cc-mono">{{ c.variables[0] }}</span>
+                }
+              </div>
+
+              <div class="stripe-bottom">
+                <button
+                  type="button"
+                  class="stripe-hex cc-mono"
+                  [style.color]="c.bestTextColor"
+                  (click)="onCopyText(c.hexAlpha, 'HEX')"
+                >
+                  {{ c.hexAlpha.toUpperCase() }}
+                </button>
+                <button
+                  type="button"
+                  class="stripe-sub cc-mono"
+                  [style.color]="c.bestTextColor"
+                  (click)="onCopyText(c.oklchString, 'OKLCH')"
+                >
+                  {{ c.oklchString }}
+                </button>
+                <button
+                  type="button"
+                  class="stripe-sub cc-mono"
+                  [style.color]="c.bestTextColor"
+                  (click)="onCopyText(c.rgbString, 'RGB')"
+                >
+                  {{ c.rgbString }}
+                </button>
+                <span class="stripe-tw cc-mono">
+                  {{ c.tailwind.exact ? c.tailwind.name : '≈ ' + c.tailwind.name }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @case ('table') {
+        <div class="table-stage">
+          <app-color-table
+            [colors]="store.displayedColors()"
+            (copyRequested)="onTableCopy($event)"
+            (selectRequested)="onSelectColor($event)"
+          />
+        </div>
+      }
+
+      @case ('vars') {
+        <div class="vars-stage">
+          <div class="vars-bar">
+            <input
+              type="search"
+              class="cc-input filter-input"
+              placeholder="Filter CSS custom properties (--name, selector, value)…"
+              aria-label="Filter CSS custom properties"
+              [value]="varFilter()"
+              (input)="onVarFilterInput($event)"
+            />
+            <span class="hint-text"
+              >Click property name to copy var(--name) · Click swatch/HEX/OKLCH to copy value</span
+            >
+          </div>
+          <app-css-vars-table
+            [variables]="filteredVariables()"
+            (copyRequested)="onTableCopy($event)"
+          />
+        </div>
+      }
+
+      @case ('code') {
+        <div class="code-stage">
+          <div class="export-bar">
+            <div class="segmented" role="group" aria-label="Export format">
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'css'"
+                (click)="exportFormat.set('css')"
+              >
+                CSS :root
+              </button>
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'tailwind'"
+                (click)="exportFormat.set('tailwind')"
+              >
+                Tailwind v4
+              </button>
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'scss'"
+                (click)="exportFormat.set('scss')"
+              >
+                SCSS
+              </button>
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'tokens-json'"
+                (click)="exportFormat.set('tokens-json')"
+              >
+                JSON Tokens
+              </button>
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'html'"
+                (click)="exportFormat.set('html')"
+              >
+                HTML Sheet
+              </button>
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'csv'"
+                (click)="exportFormat.set('csv')"
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                class="cc-btn"
+                [attr.aria-pressed]="exportFormat() === 'svg'"
+                (click)="exportFormat.set('svg')"
+              >
+                SVG
+              </button>
+            </div>
+
+            <div class="export-actions">
+              <button type="button" class="cc-btn cc-btn-primary" (click)="onCopyExportCode()">
+                Copy Code
+              </button>
+              <button type="button" class="cc-btn" (click)="onSaveExportCode()">Save File</button>
+              <button type="button" class="cc-btn" (click)="onCopyPngSheet()">Copy PNG</button>
+              <button type="button" class="cc-btn" (click)="onDownloadPngSheet()">Save PNG</button>
+              <button type="button" class="cc-btn" (click)="onDownloadAse()">Export .ASE</button>
+            </div>
+          </div>
+
+          <div class="code-editor-container">
+            <app-code-editor
+              label="Generated color tokens export"
+              [language]="exportBundle().language"
+              [readonly]="true"
+              [value]="exportBundle().code"
+            />
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Minimalist Selected Color Inspector Strip -->
+  @if (store.selectedColor(); as sel) {
+    <footer class="inspector-bar" aria-label="Selected color details">
+      <span class="inspector-dot cc-swatch-surface" [style.background-color]="sel.rgbString"></span>
+      <button type="button" class="insp-val cc-mono" (click)="onCopyText(sel.hexAlpha, 'HEX')">
+        {{ sel.hexAlpha }}
+      </button>
+      <button type="button" class="insp-val cc-mono" (click)="onCopyText(sel.oklchString, 'OKLCH')">
+        {{ sel.oklchString }}
+      </button>
+      <button type="button" class="insp-val cc-mono" (click)="onCopyText(sel.cmykString, 'CMYK')">
+        {{ sel.cmykString }}
+      </button>
+      <span class="insp-contrast cc-mono">
+        White {{ sel.contrastOnWhite }}:1 · Black {{ sel.contrastOnBlack }}:1
+      </span>
+      <span class="insp-tw cc-mono">tw: {{ sel.tailwind.name }}</span>
+      <div class="insp-spacer"></div>
+      <button type="button" class="cc-btn" (click)="onSendToContrast(sel)">Contrast Check</button>
+    </footer>
+  }
+</div>

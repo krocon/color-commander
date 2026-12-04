@@ -1,0 +1,14 @@
+# Dependencies & build output
+node_modules/
+dist/
+.angular/
+src-tauri/target/
+src-tauri/gen/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.log
+coverage/

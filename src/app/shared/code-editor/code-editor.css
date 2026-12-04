@@ -1,0 +1,37 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.editor {
+  flex: 1;
+  min-height: 240px;
+  height: 100%;
+  width: 100%;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  overflow: hidden;
+}
+
+editlicious-editor {
+  --ed-bg: var(--cc-editor-bg);
+  --ed-text: var(--cc-editor-text);
+  --ed-gutter-bg: var(--cc-editor-bg);
+  --ed-gutter-text: var(--cc-editor-muted);
+  --ed-caret: var(--cc-editor-accent);
+  --syn-keyword: var(--cc-editor-text);
+  --syn-property: var(--cc-editor-text);
+  --syn-comment: var(--cc-editor-muted);
+}
+
+.plain {
+  padding: 12px 14px;
+  resize: none;
+  background: var(--cc-bg);
+  color: var(--cc-text);
+  font-family: var(--cc-font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}

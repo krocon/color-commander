@@ -1,0 +1,227 @@
+<div class="gradient-layout">
+  <header class="grad-toolbar">
+    <div class="toolbar-left">
+      <h1 class="studio-heading">Gradient Studio</h1>
+      <div class="segmented" role="group" aria-label="Gradient type">
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="kind() === 'linear'"
+          (click)="kind.set('linear')"
+        >
+          Linear
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="kind() === 'radial'"
+          (click)="kind.set('radial')"
+        >
+          Radial
+        </button>
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="kind() === 'conic'"
+          (click)="kind.set('conic')"
+        >
+          Conic
+        </button>
+      </div>
+
+      @if (kind() !== 'radial') {
+        <label class="angle-ctrl">
+          <span>Angle</span>
+          <input
+            type="range"
+            min="0"
+            max="360"
+            [value]="angle()"
+            (input)="angle.set(+$any($event.target).value)"
+          />
+          <span class="cc-mono angle-val">{{ angle() }}°</span>
+        </label>
+      }
+
+      <label class="space-ctrl">
+        <span>Interpolation</span>
+        <select
+          class="cc-select"
+          [value]="colorSpace()"
+          (change)="colorSpace.set($any($event.target).value)"
+        >
+          <option value="oklch">OKLCH (Smooth)</option>
+          <option value="oklch longer hue">OKLCH (Longer Hue)</option>
+          <option value="oklab">OKLab</option>
+          <option value="srgb">sRGB</option>
+          <option value="hsl">HSL</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="toolbar-right">
+      <button type="button" class="cc-btn" (click)="useWorkingPalette()">From Palette</button>
+      <button type="button" class="cc-btn" (click)="reverseStops()">Reverse</button>
+      <button type="button" class="cc-btn" (click)="randomize()">Random</button>
+      <button
+        type="button"
+        class="cc-btn"
+        [attr.aria-pressed]="showImageSampler()"
+        (click)="toggleImageSampler()"
+      >
+        Extract from Image
+      </button>
+    </div>
+  </header>
+
+  <!-- Full-bleed Dominant Gradient Canvas -->
+  <section class="preview-row" [class.split]="showImageSampler()">
+    <div
+      class="gradient-hero cc-swatch-surface"
+      [style.background]="cssGradientValue()"
+      aria-label="Live gradient preview"
+    >
+      <div class="hero-actions">
+        <button
+          type="button"
+          class="hero-btn"
+          (click)="store.copyValue(cssGradientValue(), 'CSS Gradient')"
+        >
+          Copy CSS
+        </button>
+        <button type="button" class="hero-btn" (click)="savePng()">Save PNG</button>
+        <button type="button" class="hero-btn" (click)="saveSvg()">Save SVG</button>
+      </div>
+    </div>
+
+    @if (showImageSampler()) {
+      <div class="image-sampler-panel">
+        <div class="sampler-header">
+          <span>Drag stops on image</span>
+          <button type="button" class="cc-btn" (click)="pickImageForGradient()">
+            Choose Image…
+          </button>
+        </div>
+        @if (store.studioImageDataUrl(); as imgUrl) {
+          <div #gradImageStage class="sampler-stage">
+            <img [src]="imgUrl" alt="Gradient source" class="sampler-img" draggable="false" />
+            <svg
+              class="pin-overlay"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polyline
+                [attr.points]="pinLinePoints()"
+                fill="none"
+                stroke="#ffffff"
+                stroke-width="0.9"
+                stroke-dasharray="2 1.5"
+              />
+            </svg>
+            @for (pin of imagePins(); track pin.stopId; let idx = $index) {
+              <button
+                type="button"
+                class="grad-pin cc-swatch-surface"
+                [style.left.%]="pin.x * 100"
+                [style.top.%]="pin.y * 100"
+                [style.background-color]="stopHexById(pin.stopId)"
+                [attr.aria-label]="'Gradient image stop ' + (idx + 1)"
+                (pointerdown)="onPinDown(pin.stopId, $event)"
+                (pointermove)="onPinMove($event)"
+                (pointerup)="onPinUp($event)"
+              >
+                {{ idx + 1 }}
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="sampler-empty">
+            <button type="button" class="cc-btn cc-btn-primary" (click)="pickImageForGradient()">
+              Load an Image to Extract Gradient
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Stops Editor + Live Editlicious CSS Panel -->
+  <section class="bottom-grid">
+    <div class="stops-panel">
+      <div class="panel-head">
+        <span class="panel-label">Color Stops ({{ store.gradientStops().length }})</span>
+        <button
+          type="button"
+          class="cc-btn"
+          [disabled]="store.gradientStops().length >= 6"
+          (click)="addStop()"
+        >
+          + Add Stop
+        </button>
+      </div>
+
+      <div class="stops-list">
+        @for (stop of store.gradientStops(); track stop.id; let idx = $index) {
+          <div class="stop-row">
+            <input
+              type="color"
+              class="stop-picker"
+              [attr.aria-label]="'Stop ' + (idx + 1) + ' color'"
+              [value]="stop.hex"
+              (input)="onStopColorChange(stop.id, $any($event.target).value)"
+            />
+            <input
+              type="text"
+              class="cc-input cc-mono stop-hex"
+              [attr.aria-label]="'Stop ' + (idx + 1) + ' hex'"
+              [value]="stop.hex"
+              (change)="onStopColorChange(stop.id, $any($event.target).value)"
+            />
+            <input
+              type="range"
+              min="0"
+              max="100"
+              class="stop-pos-slider"
+              [attr.aria-label]="'Stop ' + (idx + 1) + ' position'"
+              [value]="stop.position"
+              (input)="onStopPosChange(stop.id, $any($event.target).value)"
+            />
+            <span class="cc-mono stop-pct">{{ stop.position }}%</span>
+            <button
+              type="button"
+              class="cc-btn cc-btn-icon"
+              [disabled]="store.gradientStops().length <= 2"
+              title="Remove stop"
+              aria-label="Remove stop"
+              (click)="removeStop(stop.id)"
+            >
+              ×
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="code-panel">
+      <div class="panel-head">
+        <span class="panel-label">CSS Output</span>
+        <button
+          type="button"
+          class="cc-btn cc-btn-primary"
+          (click)="store.copyValue(cssCode(), 'CSS')"
+        >
+          Copy CSS
+        </button>
+      </div>
+      <div class="editor-box">
+        <app-code-editor
+          label="Generated gradient CSS"
+          language="CSS"
+          [readonly]="true"
+          [value]="cssCode()"
+        />
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,147 @@
+<div class="app-frame">
+  <header class="app-header">
+    <div class="brand" aria-label="Color Commander">
+      <span class="brand-mark cc-swatch-surface" aria-hidden="true">
+        <i style="background: #0969da"></i>
+        <i style="background: #ff4f72"></i>
+        <i style="background: #f5b700"></i>
+        <i style="background: #00a878"></i>
+      </span>
+      <span class="brand-name">Color Commander</span>
+      <span class="runtime-tag cc-mono">{{ platform.isDesktop ? 'DESKTOP' : 'WEB' }}</span>
+    </div>
+
+    <nav class="main-nav" aria-label="Studio tools">
+      @for (tab of navTabs; track tab.id) {
+        <button
+          type="button"
+          class="nav-tab"
+          [class.active]="store.activeSection() === tab.id"
+          [attr.aria-current]="store.activeSection() === tab.id ? 'page' : null"
+          (click)="setSection(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </nav>
+
+    <div class="header-right">
+      <!-- Live Working Palette Mini-Bar -->
+      <button
+        type="button"
+        class="palette-pill"
+        title="Active studio palette — click to open Color Wheel"
+        aria-label="Open active studio palette in Color Wheel"
+        (click)="setSection('wheel')"
+      >
+        @for (hex of store.workingPalette(); track $index) {
+          <span class="pill-dot cc-swatch-surface" [style.background-color]="hex"></span>
+        }
+      </button>
+
+      @if (platform.supportsEyeDropper) {
+        <button
+          type="button"
+          class="cc-btn cc-btn-icon"
+          title="Pick color from screen (Eyedropper)"
+          aria-label="Pick color from screen"
+          (click)="onEyedropper()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="m2 22 1-1h3l9-9" />
+            <path d="M3 21v-3l9-9" />
+            <path
+              d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"
+            />
+          </svg>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="cc-btn cc-btn-icon"
+        [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        [title]="
+          theme.isDark() ? 'Switch to light theme (#ffffff)' : 'Switch to dark theme (#000000)'
+        "
+        (click)="toggleTheme()"
+      >
+        @if (theme.isDark()) {
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+        } @else {
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        }
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    @switch (store.activeSection()) {
+      @case ('analyze') {
+        <app-analyze-view />
+      }
+      @case ('wheel') {
+        <app-color-wheel />
+      }
+      @case ('image') {
+        <app-image-extract />
+      }
+      @case ('gradient') {
+        <app-gradient-studio />
+      }
+      @case ('contrast') {
+        <app-contrast-analyzer />
+      }
+      @case ('explore') {
+        <app-explore-view />
+      }
+    }
+  </main>
+
+  <!-- Global Drag & Drop Overlay -->
+  @if (draggingOver()) {
+    <div class="drop-overlay" aria-live="polite">
+      <div class="drop-card">
+        <strong>Drop to Analyze Colors</strong>
+        <span>PDF · PNG · JPG · WebP · SVG · HTML · CSS · SCSS · JSON · DOCX · PPTX · ASE</span>
+      </div>
+    </div>
+  }
+
+  <!-- Minimalist Status Toast + Screen Reader Live Region -->
+  <p class="cc-sr-only" role="status" aria-live="polite">{{ store.toast() }}</p>
+  @if (store.toast(); as msg) {
+    <div class="toast cc-mono" aria-hidden="true">{{ msg }}</div>
+  }
+</div>

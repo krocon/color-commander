@@ -1,0 +1,302 @@
+@import './styles/ge-table-theme.css';
+
+/*
+ * Color Commander — Ultra-minimalist gallery design tokens.
+ * Pure white (#ffffff) in light mode, pure black (#000000) in dark mode.
+ * Achromatic chrome ensures the analyzed and generated colors always dominate.
+ */
+:root {
+  color-scheme: light dark;
+
+  --cc-bg-light: #ffffff;
+  --cc-bg-dark: #000000;
+  --cc-surface-light: #ffffff;
+  --cc-surface-dark: #000000;
+  --cc-surface-subtle-light: #f6f6f6;
+  --cc-surface-subtle-dark: #0d0d0d;
+  --cc-surface-hover-light: #efefef;
+  --cc-surface-hover-dark: #181818;
+  --cc-text-light: #0a0a0a;
+  --cc-text-dark: #ffffff;
+  --cc-muted-light: #595959;
+  --cc-muted-dark: #a3a3a3;
+  --cc-border-light: #e4e4e4;
+  --cc-border-dark: #242424;
+  --cc-border-strong-light: #8c8c8c;
+  --cc-border-strong-dark: #6b6b6b;
+  --cc-active-bg-light: #0a0a0a;
+  --cc-active-bg-dark: #ffffff;
+  --cc-active-text-light: #ffffff;
+  --cc-active-text-dark: #000000;
+  --cc-danger-light: #c62828;
+  --cc-danger-dark: #ff6b6b;
+  --cc-ok-light: #157a3c;
+  --cc-ok-dark: #4ade80;
+  --cc-warn-light: #9a5b00;
+  --cc-warn-dark: #facc15;
+  --cc-checker-a-light: #eaeaea;
+  --cc-checker-a-dark: #222222;
+  --cc-checker-b-light: #ffffff;
+  --cc-checker-b-dark: #0a0a0a;
+
+  /* Fallback tokens for browsers without light-dark() */
+  --cc-bg: var(--cc-bg-light);
+  --cc-surface: var(--cc-surface-light);
+  --cc-surface-subtle: var(--cc-surface-subtle-light);
+  --cc-surface-hover: var(--cc-surface-hover-light);
+  --cc-text: var(--cc-text-light);
+  --cc-muted: var(--cc-muted-light);
+  --cc-border: var(--cc-border-light);
+  --cc-border-strong: var(--cc-border-strong-light);
+  --cc-active-bg: var(--cc-active-bg-light);
+  --cc-active-text: var(--cc-active-text-light);
+  --cc-danger: var(--cc-danger-light);
+  --cc-ok: var(--cc-ok-light);
+  --cc-warn: var(--cc-warn-light);
+  --cc-checker-a: var(--cc-checker-a-light);
+  --cc-checker-b: var(--cc-checker-b-light);
+
+  @media (prefers-color-scheme: dark) {
+    --cc-bg: var(--cc-bg-dark);
+    --cc-surface: var(--cc-surface-dark);
+    --cc-surface-subtle: var(--cc-surface-subtle-dark);
+    --cc-surface-hover: var(--cc-surface-hover-dark);
+    --cc-text: var(--cc-text-dark);
+    --cc-muted: var(--cc-muted-dark);
+    --cc-border: var(--cc-border-dark);
+    --cc-border-strong: var(--cc-border-strong-dark);
+    --cc-active-bg: var(--cc-active-bg-dark);
+    --cc-active-text: var(--cc-active-text-dark);
+    --cc-danger: var(--cc-danger-dark);
+    --cc-ok: var(--cc-ok-dark);
+    --cc-warn: var(--cc-warn-dark);
+    --cc-checker-a: var(--cc-checker-a-dark);
+    --cc-checker-b: var(--cc-checker-b-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --cc-bg: light-dark(var(--cc-bg-light), var(--cc-bg-dark));
+    --cc-surface: light-dark(var(--cc-surface-light), var(--cc-surface-dark));
+    --cc-surface-subtle: light-dark(var(--cc-surface-subtle-light), var(--cc-surface-subtle-dark));
+    --cc-surface-hover: light-dark(var(--cc-surface-hover-light), var(--cc-surface-hover-dark));
+    --cc-text: light-dark(var(--cc-text-light), var(--cc-text-dark));
+    --cc-muted: light-dark(var(--cc-muted-light), var(--cc-muted-dark));
+    --cc-border: light-dark(var(--cc-border-light), var(--cc-border-dark));
+    --cc-border-strong: light-dark(var(--cc-border-strong-light), var(--cc-border-strong-dark));
+    --cc-active-bg: light-dark(var(--cc-active-bg-light), var(--cc-active-bg-dark));
+    --cc-active-text: light-dark(var(--cc-active-text-light), var(--cc-active-text-dark));
+    --cc-danger: light-dark(var(--cc-danger-light), var(--cc-danger-dark));
+    --cc-ok: light-dark(var(--cc-ok-light), var(--cc-ok-dark));
+    --cc-warn: light-dark(var(--cc-warn-light), var(--cc-warn-dark));
+    --cc-checker-a: light-dark(var(--cc-checker-a-light), var(--cc-checker-a-dark));
+    --cc-checker-b: light-dark(var(--cc-checker-b-light), var(--cc-checker-b-dark));
+  }
+
+  /* Reflect explicit <meta name="color-scheme"> override back into CSS color-scheme */
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  /* Dedicated editor bridge tokens so <editlicious-editor scheme="none"> tracks live theme */
+  --cc-editor-bg: var(--cc-bg);
+  --cc-editor-text: var(--cc-text);
+  --cc-editor-muted: var(--cc-muted);
+  --cc-editor-accent: var(--cc-text);
+
+  --cc-radius-xs: 3px;
+  --cc-radius-sm: 5px;
+  --cc-radius-md: 8px;
+  --cc-radius-full: 999px;
+
+  --cc-font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --cc-font-mono:
+    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+
+  accent-color: var(--cc-active-bg);
+  scrollbar-color: var(--cc-border-strong) transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--cc-bg);
+  color: var(--cc-text);
+  font-family: var(--cc-font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cc-text);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Shared minimalist controls */
+.cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 30px;
+  min-block-size: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &[aria-pressed='true'],
+  &.cc-btn-active {
+    background: var(--cc-active-bg);
+    color: var(--cc-active-text);
+    border-color: var(--cc-active-bg);
+  }
+}
+
+@media (hover: hover) {
+  .cc-btn:not(:disabled):not([aria-pressed='true']):not(.cc-btn-active):hover {
+    background: var(--cc-surface-hover);
+    border-color: var(--cc-border-strong);
+  }
+}
+
+.cc-btn-primary {
+  background: var(--cc-active-bg);
+  color: var(--cc-active-text);
+  border-color: var(--cc-active-bg);
+}
+
+@media (hover: hover) {
+  .cc-btn-primary:not(:disabled):hover {
+    opacity: 0.86;
+    background: var(--cc-active-bg);
+    border-color: var(--cc-active-bg);
+  }
+}
+
+.cc-btn-icon {
+  padding: 0;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+}
+
+.cc-input,
+.cc-select {
+  min-block-size: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  font-size: 12.5px;
+}
+
+.cc-input::placeholder {
+  color: var(--cc-muted);
+}
+
+.cc-mono {
+  font-family: var(--cc-font-mono);
+}
+
+.cc-checker {
+  background-image:
+    linear-gradient(45deg, var(--cc-checker-a) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--cc-checker-a) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--cc-checker-a) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--cc-checker-a) 75%);
+  background-size: 12px 12px;
+  background-position:
+    0 0,
+    0 6px,
+    6px -6px,
+    -6px 0;
+  background-color: var(--cc-checker-b);
+}
+
+/* Preserve exact color rendering on color swatches in Forced Colors Mode */
+.cc-swatch-surface {
+  forced-color-adjust: none;
+}
+
+.cc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--cc-radius-xs);
+  border: 1px solid var(--cc-border);
+  font-family: var(--cc-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.cc-badge-ok {
+  border-color: var(--cc-ok);
+  color: var(--cc-ok);
+}
+
+.cc-badge-warn {
+  border-color: var(--cc-warn);
+  color: var(--cc-warn);
+}
+
+.cc-badge-fail {
+  border-color: var(--cc-danger);
+  color: var(--cc-danger);
+}
+
+@media (forced-colors: active) {
+  .cc-btn[aria-pressed='true'],
+  .cc-btn.cc-btn-active {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

@@ -1,0 +1,252 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.gradient-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+  padding: 16px 20px;
+  overflow: auto;
+}
+
+.grad-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--cc-border);
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-heading {
+  margin: 0 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.angle-ctrl,
+.space-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--cc-muted);
+}
+
+.angle-ctrl input[type='range'] {
+  width: 96px;
+}
+
+.angle-val {
+  min-width: 34px;
+  color: var(--cc-text);
+}
+
+.preview-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  min-height: 290px;
+  flex: 1;
+
+  &.split {
+    grid-template-columns: 1.25fr 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .preview-row.split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gradient-hero {
+  position: relative;
+  min-height: 280px;
+  border-radius: var(--cc-radius-md);
+  border: 1px solid var(--cc-border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 16px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.hero-btn {
+  padding: 6px 12px;
+  border-radius: var(--cc-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.62);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.image-sampler-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface-subtle);
+}
+
+.sampler-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--cc-muted);
+}
+
+.sampler-stage {
+  position: relative;
+  display: inline-block;
+  align-self: center;
+  max-width: 100%;
+  line-height: 0;
+  user-select: none;
+}
+
+.sampler-img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: var(--cc-radius-xs);
+}
+
+.pin-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.grad-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  font-family: var(--cc-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  padding: 0;
+}
+
+.sampler-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+}
+
+.bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.2fr);
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stops-panel,
+.code-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cc-muted);
+}
+
+.stops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stop-picker {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-xs);
+  background: transparent;
+  cursor: pointer;
+}
+
+.stop-hex {
+  width: 96px;
+}
+
+.stop-pos-slider {
+  flex: 1;
+}
+
+.stop-pct {
+  width: 38px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--cc-muted);
+}
+
+.editor-box {
+  height: 180px;
+  display: flex;
+}

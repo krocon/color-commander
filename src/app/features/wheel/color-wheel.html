@@ -1,0 +1,223 @@
+<div class="wheel-layout">
+  <!-- Left Minimalist Controls Panel (Adobe Color Wheel layout) -->
+  <aside class="wheel-sidebar" aria-label="Color wheel controls">
+    <div class="sidebar-top">
+      <h1 class="studio-heading">Color Wheel</h1>
+      <div class="quick-actions">
+        <button type="button" class="cc-btn" [disabled]="!canUndo()" title="Undo" (click)="undo()">
+          Undo
+        </button>
+        <button type="button" class="cc-btn" [disabled]="!canRedo()" title="Redo" (click)="redo()">
+          Redo
+        </button>
+        <button type="button" class="cc-btn cc-btn-primary" (click)="generateRandom()">
+          Random
+        </button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas
+        #wheelCanvas
+        class="wheel-canvas"
+        width="248"
+        height="248"
+        aria-label="Interactive color wheel"
+        (pointerdown)="onWheelPointerDown($event)"
+        (pointermove)="onWheelPointerMove($event)"
+        (pointerup)="onWheelPointerUp($event)"
+      ></canvas>
+    </div>
+
+    <div class="control-block">
+      <div class="block-label">Color Harmony</div>
+      <div class="harmony-grid" role="group" aria-label="Harmony rules">
+        @for (h of harmonies; track h.id) {
+          <button
+            type="button"
+            class="cc-btn harmony-btn"
+            [attr.aria-pressed]="harmonyMode() === h.id"
+            (click)="selectHarmony(h.id)"
+          >
+            {{ h.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (activeSwatch(); as sw) {
+      <div class="control-block">
+        <div class="block-label">
+          <span>Active Swatch #{{ sw.index + 1 }}</span>
+          <span class="cc-mono">{{ sw.info.oklchString }}</span>
+        </div>
+
+        <div class="hex-row">
+          <input
+            type="color"
+            class="native-picker"
+            [attr.aria-label]="'Pick color ' + (sw.index + 1)"
+            [value]="sw.info.hex"
+            (input)="onHexInput(sw.index, $any($event.target).value)"
+          />
+          <input
+            type="text"
+            class="cc-input cc-mono hex-field"
+            aria-label="Active hex code"
+            [value]="sw.info.hex"
+            (change)="onHexInput(sw.index, $any($event.target).value)"
+          />
+        </div>
+
+        <label class="slider-row">
+          <span>Lightness (L)</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            [value]="formatOklchL(sw.info.hex)"
+            (input)="onOklchChange('l', $any($event.target).value)"
+            (change)="onOklchCommit()"
+          />
+          <span class="cc-mono val">{{ formatOklchL(sw.info.hex) }}%</span>
+        </label>
+
+        <label class="slider-row">
+          <span>Chroma (C)</span>
+          <input
+            type="range"
+            min="0"
+            max="370"
+            [value]="formatOklchC(sw.info.hex)"
+            (input)="onOklchChange('c', $any($event.target).value)"
+            (change)="onOklchCommit()"
+          />
+          <span class="cc-mono val">{{ (formatOklchC(sw.info.hex) / 1000).toFixed(3) }}</span>
+        </label>
+
+        <label class="slider-row">
+          <span>Hue (H)</span>
+          <input
+            type="range"
+            min="0"
+            max="360"
+            [value]="formatOklchH(sw.info.hex)"
+            (input)="onOklchChange('h', $any($event.target).value)"
+            (change)="onOklchCommit()"
+          />
+          <span class="cc-mono val">{{ formatOklchH(sw.info.hex) }}°</span>
+        </label>
+      </div>
+    }
+
+    <div class="control-block">
+      <label class="block-label" for="cc-cvd-select">Color Blindness Preview</label>
+      <select
+        id="cc-cvd-select"
+        class="cc-select full-select"
+        [value]="cvdMode()"
+        (change)="onCvdChange($event)"
+      >
+        @for (m of cvdModes; track m.id) {
+          <option [value]="m.id">{{ m.label }}</option>
+        }
+      </select>
+    </div>
+  </aside>
+
+  <!-- Right Dominant Full-Height Color Stripes (Image 2 aesthetic) -->
+  <section class="wheel-stage" aria-label="Generated color palette">
+    <div class="stripes-container">
+      @for (sw of swatches(); track sw.index) {
+        <div
+          class="palette-stripe cc-swatch-surface"
+          [class.active]="activeIndex() === sw.index"
+          [style.background-color]="sw.simHex"
+          [style.color]="sw.simText"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="'Select swatch ' + sw.info.hex"
+          (click)="activeIndex.set(sw.index)"
+          (keydown.enter)="activeIndex.set(sw.index)"
+          (keydown.space)="activeIndex.set(sw.index)"
+        >
+          <div class="stripe-controls">
+            <button
+              type="button"
+              class="stripe-pill"
+              [style.color]="sw.simText"
+              [attr.aria-pressed]="sw.locked"
+              (click)="$event.stopPropagation(); toggleLock(sw.index)"
+            >
+              {{ sw.locked ? 'Locked' : 'Lock' }}
+            </button>
+            <button
+              type="button"
+              class="stripe-pill"
+              [style.color]="sw.simText"
+              (click)="$event.stopPropagation(); setAsBase(sw.index)"
+            >
+              {{ sw.index === 2 ? 'Base' : 'Set Base' }}
+            </button>
+          </div>
+
+          <div class="stripe-info">
+            @if (cvdMode() !== 'none') {
+              <span class="cvd-tag cc-mono">Simulated ({{ sw.simHex.toUpperCase() }})</span>
+            }
+            <button
+              type="button"
+              class="stripe-code cc-mono"
+              [style.color]="sw.simText"
+              (click)="$event.stopPropagation(); store.copyValue(sw.info.hex, 'HEX')"
+            >
+              {{ sw.info.hex.toUpperCase() }}
+            </button>
+            <button
+              type="button"
+              class="stripe-meta cc-mono"
+              [style.color]="sw.simText"
+              (click)="$event.stopPropagation(); store.copyValue(sw.info.oklchString, 'OKLCH')"
+            >
+              {{ sw.info.oklchString }}
+            </button>
+            <button
+              type="button"
+              class="stripe-meta cc-mono"
+              [style.color]="sw.simText"
+              (click)="$event.stopPropagation(); store.copyValue(sw.info.rgbString, 'RGB')"
+            >
+              {{ sw.info.rgbString }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <footer class="stage-footer">
+      <div class="mini-strip" aria-hidden="true">
+        @for (sw of swatches(); track sw.index) {
+          <span class="mini-cell cc-swatch-surface" [style.background-color]="sw.info.hex"></span>
+        }
+      </div>
+
+      <input
+        type="text"
+        class="cc-input name-input"
+        aria-label="Palette name"
+        placeholder="Palette name…"
+        [value]="store.workingPaletteName()"
+        (input)="store.workingPaletteName.set($any($event.target).value)"
+      />
+
+      <div class="footer-actions">
+        <button type="button" class="cc-btn" (click)="onSendToContrast()">Contrast</button>
+        <button type="button" class="cc-btn" (click)="onSendToGradient()">Gradient</button>
+        <button type="button" class="cc-btn" (click)="onOpenInAnalyze()">Inspect / Export</button>
+        <button type="button" class="cc-btn cc-btn-primary" (click)="onSavePalette()">
+          Save Palette
+        </button>
+      </div>
+    </footer>
+  </section>
+</div>

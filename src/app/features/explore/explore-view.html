@@ -1,0 +1,72 @@
+<div class="explore-layout">
+  <header class="explore-header">
+    <div class="header-left">
+      <h1 class="studio-heading">Explore Palettes</h1>
+      <input
+        type="search"
+        class="cc-input search-input"
+        placeholder="Search by name, tag, mood, or #hex…"
+        aria-label="Search curated palettes"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="category-bar" role="group" aria-label="Palette categories">
+      @for (cat of categories(); track cat) {
+        <button
+          type="button"
+          class="cc-btn"
+          [attr.aria-pressed]="selectedCategory() === cat"
+          (click)="selectedCategory.set(cat)"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (filteredPalettes().length === 0) {
+    <div class="empty-state">No palettes match "{{ search() }}".</div>
+  } @else {
+    <section class="palette-grid" aria-label="Palette collection">
+      @for (p of filteredPalettes(); track p.id) {
+        <article class="palette-card">
+          <div class="card-stripes">
+            @for (hex of p.colors; track $index) {
+              <button
+                type="button"
+                class="card-stripe cc-swatch-surface"
+                [style.background-color]="hex"
+                [title]="'Copy ' + hex"
+                [attr.aria-label]="'Copy ' + hex"
+                (click)="onCopySwatch(hex)"
+              >
+                <span class="stripe-tooltip cc-mono">{{ hex }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="card-footer">
+            <div class="card-title-row">
+              <strong class="card-name">{{ p.name }}</strong>
+              <span class="card-cat">{{ p.category }}</span>
+            </div>
+
+            <div class="card-actions">
+              <button type="button" class="mini-btn" (click)="onLoadInWheel(p)">Wheel</button>
+              <button type="button" class="mini-btn" (click)="onLoadInAnalyze(p)">Inspect</button>
+              <button type="button" class="mini-btn" (click)="onLoadInGradient(p)">Gradient</button>
+              <button type="button" class="mini-btn" (click)="onLoadInContrast(p)">Contrast</button>
+              @if (p.custom) {
+                <button type="button" class="mini-btn mini-btn-danger" (click)="onDeleteSaved(p)">
+                  Delete
+                </button>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</div>

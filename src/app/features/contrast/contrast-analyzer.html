@@ -1,0 +1,289 @@
+<div class="contrast-layout">
+  <header class="contrast-header">
+    <h1 class="studio-heading">Contrast Analyzer (WCAG 2.1 & APCA)</h1>
+    <div class="quick-palette" aria-label="Quick pick from palette">
+      <span class="quick-label">Palette (Click: Text · Shift: BG)</span>
+      @for (hex of matrixColors(); track hex) {
+        <button
+          type="button"
+          class="quick-dot cc-swatch-surface"
+          [style.background-color]="hex"
+          [title]="hex + ' (Click: Text, Shift+Click: Background)'"
+          [attr.aria-label]="'Use ' + hex"
+          (click)="pickQuickSwatch(hex, $event)"
+        ></button>
+      }
+    </div>
+  </header>
+
+  <section class="analyzer-grid">
+    <!-- Left Inputs & Suggestions -->
+    <div class="controls-col">
+      <div class="color-box">
+        <div class="box-head">
+          <span class="box-label">Text / Foreground</span>
+          <span class="cc-mono muted-val">{{ fgInfo().oklchString }}</span>
+        </div>
+        <div class="picker-row">
+          <input
+            type="color"
+            class="picker-input"
+            aria-label="Text color picker"
+            [value]="fgInfo().hex"
+            (input)="onFgChange($any($event.target).value)"
+          />
+          <input
+            type="text"
+            class="cc-input cc-mono hex-input"
+            aria-label="Text hex color"
+            [value]="fgInfo().hex"
+            (change)="onFgChange($any($event.target).value)"
+          />
+          <button type="button" class="cc-btn" (click)="store.copyValue(fgInfo().hex, 'Text HEX')">
+            Copy
+          </button>
+        </div>
+        <label class="l-slider">
+          <span>Lightness</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            [value]="lightnessPercent(fgInfo().hex)"
+            (input)="onLightnessAdjust('fg', $any($event.target).value)"
+          />
+          <span class="cc-mono">{{ lightnessPercent(fgInfo().hex) }}%</span>
+        </label>
+      </div>
+
+      <div class="swap-row">
+        <button type="button" class="cc-btn" (click)="swap()">⇅ Swap Text & Background</button>
+      </div>
+
+      <div class="color-box">
+        <div class="box-head">
+          <span class="box-label">Background</span>
+          <span class="cc-mono muted-val">{{ bgInfo().oklchString }}</span>
+        </div>
+        <div class="picker-row">
+          <input
+            type="color"
+            class="picker-input"
+            aria-label="Background color picker"
+            [value]="bgInfo().hex"
+            (input)="onBgChange($any($event.target).value)"
+          />
+          <input
+            type="text"
+            class="cc-input cc-mono hex-input"
+            aria-label="Background hex color"
+            [value]="bgInfo().hex"
+            (change)="onBgChange($any($event.target).value)"
+          />
+          <button type="button" class="cc-btn" (click)="store.copyValue(bgInfo().hex, 'BG HEX')">
+            Copy
+          </button>
+        </div>
+        <label class="l-slider">
+          <span>Lightness</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            [value]="lightnessPercent(bgInfo().hex)"
+            (input)="onLightnessAdjust('bg', $any($event.target).value)"
+          />
+          <span class="cc-mono">{{ lightnessPercent(bgInfo().hex) }}%</span>
+        </label>
+      </div>
+
+      <!-- Smart Auto-Fix Suggestions -->
+      @if (!evaluation().aaaNormal) {
+        <div class="fix-panel">
+          <div class="box-label">Accessible Auto-Fix Suggestions</div>
+          <div class="fix-list">
+            @if (!evaluation().aaNormal && fgFixAa(); as fix) {
+              <button type="button" class="fix-btn" (click)="store.contrastFg.set(fix)">
+                <span class="fix-dot cc-swatch-surface" [style.background-color]="fix"></span>
+                <span
+                  >Text → <strong class="cc-mono">{{ fix }}</strong> (AA 4.5:1)</span
+                >
+              </button>
+            }
+            @if (fgFixAaa(); as fix) {
+              <button type="button" class="fix-btn" (click)="store.contrastFg.set(fix)">
+                <span class="fix-dot cc-swatch-surface" [style.background-color]="fix"></span>
+                <span
+                  >Text → <strong class="cc-mono">{{ fix }}</strong> (AAA 7:1)</span
+                >
+              </button>
+            }
+            @if (!evaluation().aaNormal && bgFixAa(); as fix) {
+              <button type="button" class="fix-btn" (click)="store.contrastBg.set(fix)">
+                <span class="fix-dot cc-swatch-surface" [style.background-color]="fix"></span>
+                <span
+                  >BG → <strong class="cc-mono">{{ fix }}</strong> (AA 4.5:1)</span
+                >
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Right Dominant Live Contrast Preview -->
+    <div class="preview-col">
+      <div
+        class="live-stage cc-swatch-surface"
+        [style.background-color]="bgInfo().hex"
+        [style.color]="fgInfo().hex"
+      >
+        <div class="ratio-hero">
+          <div class="ratio-num cc-mono">{{ evaluation().ratio.toFixed(2) }} : 1</div>
+          <div class="ratio-sub cc-mono">
+            WCAG {{ evaluation().grade }} · APCA Lc {{ evaluation().apcaLc }}
+          </div>
+        </div>
+
+        <div class="type-samples">
+          <h2 class="sample-large">Large Display Heading — 24px Bold</h2>
+          <p class="sample-body">
+            Normal body copy at 16px demonstrates real-world readability for web interfaces, design
+            systems, and editorial layouts. Good contrast keeps typography effortless.
+          </p>
+          <div class="sample-ui">
+            <span class="sample-outline-btn" [style.border-color]="fgInfo().hex">UI Button</span>
+            <span
+              class="sample-solid-btn"
+              [style.background-color]="fgInfo().hex"
+              [style.color]="bgInfo().hex"
+            >
+              Inverted Action
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="score-cards">
+        <div class="score-card">
+          <span class="score-title">Normal Text (4.5:1)</span>
+          <div class="score-badges">
+            <span
+              class="cc-badge"
+              [class.cc-badge-ok]="evaluation().aaNormal"
+              [class.cc-badge-fail]="!evaluation().aaNormal"
+            >
+              AA {{ evaluation().aaNormal ? 'PASS' : 'FAIL' }}
+            </span>
+            <span
+              class="cc-badge"
+              [class.cc-badge-ok]="evaluation().aaaNormal"
+              [class.cc-badge-fail]="!evaluation().aaaNormal"
+            >
+              AAA {{ evaluation().aaaNormal ? 'PASS' : 'FAIL' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="score-card">
+          <span class="score-title">Large Text (3.0:1)</span>
+          <div class="score-badges">
+            <span
+              class="cc-badge"
+              [class.cc-badge-ok]="evaluation().aaLarge"
+              [class.cc-badge-fail]="!evaluation().aaLarge"
+            >
+              AA {{ evaluation().aaLarge ? 'PASS' : 'FAIL' }}
+            </span>
+            <span
+              class="cc-badge"
+              [class.cc-badge-ok]="evaluation().aaaLarge"
+              [class.cc-badge-fail]="!evaluation().aaaLarge"
+            >
+              AAA {{ evaluation().aaaLarge ? 'PASS' : 'FAIL' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="score-card">
+          <span class="score-title">UI & Icons (3.0:1)</span>
+          <div class="score-badges">
+            <span
+              class="cc-badge"
+              [class.cc-badge-ok]="evaluation().uiComponents"
+              [class.cc-badge-fail]="!evaluation().uiComponents"
+            >
+              {{ evaluation().uiComponents ? 'PASS' : 'FAIL' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full Palette Contrast Matrix -->
+  <section class="matrix-section" aria-label="Palette contrast matrix">
+    <h2 class="matrix-heading">Palette Contrast Matrix (Click any pair to inspect)</h2>
+    <div class="matrix-scroll">
+      <table class="contrast-matrix">
+        <thead>
+          <tr>
+            <th scope="col" class="cc-mono">BG \ FG</th>
+            @for (colHex of matrixColors(); track colHex) {
+              <th scope="col">
+                <span class="th-chip">
+                  <span class="th-dot cc-swatch-surface" [style.background-color]="colHex"></span>
+                  <span class="cc-mono">{{ colHex }}</span>
+                </span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of matrixRows(); track row.bgHex) {
+            <tr>
+              <th scope="row">
+                <span class="th-chip">
+                  <span
+                    class="th-dot cc-swatch-surface"
+                    [style.background-color]="row.bgHex"
+                  ></span>
+                  <span class="cc-mono">{{ row.bgHex }}</span>
+                </span>
+              </th>
+              @for (cell of row.cells; track cell.fgHex) {
+                <td>
+                  @if (cell.same) {
+                    <span class="matrix-same">—</span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="matrix-cell cc-swatch-surface"
+                      [class.matrix-fail]="cell.grade === 'Fail'"
+                      [style.background-color]="cell.bgHex"
+                      [style.color]="cell.fgHex"
+                      [title]="
+                        cell.fgHex +
+                        ' on ' +
+                        cell.bgHex +
+                        ': ' +
+                        cell.ratio.toFixed(2) +
+                        ':1 (' +
+                        cell.grade +
+                        ')'
+                      "
+                      (click)="selectPair(cell.fgHex, cell.bgHex)"
+                    >
+                      <span class="cell-aa">Aa</span>
+                      <span class="cell-ratio cc-mono">{{ cell.ratio.toFixed(1) }}</span>
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

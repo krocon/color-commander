@@ -1,0 +1,28 @@
+[package]
+name = "color-commander"
+version = "0.1.0"
+description = "Minimalist desktop & web color analyzer, CSS custom property extractor, and palette studio."
+authors = ["Marc Kronberg"]
+license = "MIT"
+repository = "https://github.com/krocon/color-commander"
+edition = "2024"
+rust-version = "1.93"
+
+[lib]
+name = "color_commander_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.3", features = [] }
+
+[dependencies]
+base64 = "0.22"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "system-proxy", "gzip", "deflate"] }
+rfd = "0.18"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri = { version = "2.13.0", features = [] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+url = "2.5"
