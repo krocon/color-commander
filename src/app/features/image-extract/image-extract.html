@@ -5,7 +5,23 @@
       <button type="button" class="cc-btn cc-btn-primary" (click)="onPickImage()">
         Open Image…
       </button>
-      <span class="file-name cc-mono">{{ imageName() }}</span>
+      @if (store.studioImageUrl() && platform.isDesktop) {
+        <button
+          type="button"
+          class="cc-btn"
+          [disabled]="store.screenshotBusy()"
+          title="Recapture website screenshot"
+          (click)="onRefreshScreenshot()"
+        >
+          @if (store.screenshotBusy()) {
+            Capturing…
+          } @else {
+            Refresh Screenshot
+          }
+        </button>
+      }
+      <span class="source-chip cc-mono">{{ sourceBadge() }}</span>
+      <span class="file-name cc-mono" [title]="imageName()">{{ imageName() }}</span>
     </div>
 
     <div class="mood-bar" role="group" aria-label="Color mood">
@@ -14,6 +30,11 @@
           type="button"
           class="cc-btn"
           [attr.aria-pressed]="mood() === m.id"
+          [title]="
+            m.id === 'analyzed'
+              ? 'Locate the top colors from Analyze directly on this preview'
+              : 'Extract ' + m.label.toLowerCase() + ' theme'
+          "
           (click)="setMood(m.id)"
         >
           {{ m.label }}
@@ -22,9 +43,24 @@
     </div>
   </header>
 
+  @if (store.screenshotError(); as shotErr) {
+    <div class="shot-notice" role="status">
+      <span>Screenshot unavailable: {{ shotErr }}</span>
+      <button type="button" class="cc-btn" (click)="store.screenshotError.set(null)">
+        Dismiss
+      </button>
+    </div>
+  }
+
   <div class="image-workspace">
-    <!-- Interactive Image Canvas with Draggable Sample Loupes -->
+    <!-- Interactive Image / Website Screenshot Canvas with Draggable Sample Loupes -->
     <div class="image-frame">
+      @if (store.screenshotBusy()) {
+        <div class="capture-pill cc-mono" role="status" aria-live="polite">
+          Capturing live 1280×800 website screenshot…
+        </div>
+      }
+
       @if (imageSrc()) {
         <div #imageStage class="image-stage">
           <img [src]="imageSrc()" [alt]="imageName()" class="preview-img" draggable="false" />
@@ -46,7 +82,10 @@
           }
         </div>
       }
-      <p class="pin-hint">Drag any numbered pin across the image to sample a custom color live.</p>
+      <p class="pin-hint">
+        Drag any numbered pin across the preview to sample a color live · Switch to
+        <strong>Analyzed</strong> to locate Page 1 colors.
+      </p>
     </div>
 
     <!-- Dominant Extracted Swatches -->

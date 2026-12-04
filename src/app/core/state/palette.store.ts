@@ -6,6 +6,7 @@ import {
   CuratedPalette,
   GradientStop,
 } from '../color/color.models';
+import { buildGmailHtmlFragment } from '../color/color-export';
 import { buildColorInfo, deduplicateColors, parseColor, sortColors } from '../color/color-math';
 import { CURATED_PALETTES, SAMPLE_DESIGN_SYSTEM_CSS } from '../data/curated-palettes';
 import {
@@ -13,7 +14,9 @@ import {
   analyzePastedCode,
   analyzeWebsitePayload,
   FileInputPayload,
+  loadImage,
 } from '../extract/document-extractor';
+import { extractPaletteFromPixels, imageToPixelData } from '../extract/image-extractor';
 import { PlatformService } from '../platform/platform.service';
 
 export type AppSection = 'analyze' | 'wheel' | 'image' | 'gradient' | 'contrast' | 'explore';
@@ -38,6 +41,8 @@ export class PaletteStore {
   readonly mergeThreshold = signal<number>(0); // 0..0.08 OKLab distance
   readonly filterQuery = signal<string>('');
   readonly selectedColorId = signal<string | null>(null);
+  readonly selectedColorIds = signal<ReadonlySet<string>>(new Set());
+  readonly selectionAnchorId = signal<string | null>(null);
 
   readonly displayedColors = computed<readonly ColorInfo[]>(() => {
     const raw = this.analysis().colors;
@@ -57,6 +62,21 @@ export class PaletteStore {
     return sortColors(filtered, this.sortMode());
   });
 
+  /** Selected colors in current display order (empty when no explicit multi-selection is active). */
+  readonly selectedColors = computed<readonly ColorInfo[]>(() => {
+    const ids = this.selectedColorIds();
+    if (ids.size === 0) return [];
+    return this.displayedColors().filter((c) => ids.has(c.id));
+  });
+
+  readonly selectedCount = computed(() => this.selectedColors().length);
+
+  /** Target list for exports/actions: selected tiles if any are selected, otherwise all visible colors. */
+  readonly effectiveColors = computed<readonly ColorInfo[]>(() => {
+    const sel = this.selectedColors();
+    return sel.length > 0 ? sel : this.displayedColors();
+  });
+
   readonly selectedColor = computed<ColorInfo | null>(() => {
     const id = this.selectedColorId();
     const list = this.displayedColors();
@@ -74,9 +94,14 @@ export class PaletteStore {
   ]);
   readonly workingPaletteName = signal<string>('Studio Palette');
 
-  // Shared Image preview for Image Extractor & Gradient from Image
+  // Shared Image preview for Image Extractor & Gradient from Image (populated from URL screenshot, PDF, SVG, or Image)
   readonly studioImageDataUrl = signal<string | null>(null);
   readonly studioImageName = signal<string>('Sample Artwork');
+  readonly studioImageSource = signal<'sample' | 'url' | 'pdf' | 'svg' | 'image'>('sample');
+  readonly studioImageUrl = signal<string | null>(null);
+  readonly screenshotBusy = signal(false);
+  readonly screenshotEngine = signal<string | null>(null);
+  readonly screenshotError = signal<string | null>(null);
 
   // Contrast analyzer pair
   readonly contrastFg = signal<string>('#1f2328');
@@ -97,6 +122,7 @@ export class PaletteStore {
   ]);
 
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private analysisEpoch = 0;
 
   notify(message: string): void {
     this.toast.set(message);
@@ -109,41 +135,194 @@ export class PaletteStore {
     this.notify(ok ? `Copied ${label ? `${label}: ` : ''}${value}` : 'Clipboard copy failed');
   }
 
+  /** Selects a color tile using classic desktop modifiers (Click, Cmd/Ctrl+Click, Shift+Click range). */
+  selectColorTile(id: string, opts: { shiftKey?: boolean; toggleKey?: boolean } = {}): void {
+    const list = this.displayedColors();
+    const targetIdx = list.findIndex((c) => c.id === id);
+    if (targetIdx < 0) return;
+
+    this.selectedColorId.set(id);
+
+    if (opts.shiftKey) {
+      const anchorId = this.selectionAnchorId();
+      const anchorIdx = anchorId ? list.findIndex((c) => c.id === anchorId) : 0;
+      const from = Math.min(anchorIdx >= 0 ? anchorIdx : 0, targetIdx);
+      const to = Math.max(anchorIdx >= 0 ? anchorIdx : 0, targetIdx);
+      const next = opts.toggleKey ? new Set(this.selectedColorIds()) : new Set<string>();
+      for (let i = from; i <= to; i++) {
+        next.add(list[i].id);
+      }
+      this.selectedColorIds.set(next);
+      if (!anchorId || anchorIdx < 0) {
+        this.selectionAnchorId.set(list[from].id);
+      }
+      return;
+    }
+
+    if (opts.toggleKey) {
+      const next = new Set(this.selectedColorIds());
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      this.selectedColorIds.set(next);
+      this.selectionAnchorId.set(id);
+      return;
+    }
+
+    // Plain click: select single tile (clicking the only selected tile again keeps it focused)
+    this.selectedColorIds.set(new Set([id]));
+    this.selectionAnchorId.set(id);
+  }
+
+  /** Checkbox toggle on a tile (preserves existing multi-selection; Shift adds a range). */
+  toggleColorTile(id: string, shiftKey = false): void {
+    if (shiftKey) {
+      this.selectColorTile(id, { shiftKey: true, toggleKey: true });
+      return;
+    }
+    this.selectColorTile(id, { toggleKey: true });
+  }
+
+  selectAllColors(): void {
+    const list = this.displayedColors();
+    this.selectedColorIds.set(new Set(list.map((c) => c.id)));
+    if (list.length > 0 && !this.selectionAnchorId()) {
+      this.selectionAnchorId.set(list[0].id);
+    }
+  }
+
+  deselectAllColors(): void {
+    this.selectedColorIds.set(new Set());
+    this.selectionAnchorId.set(null);
+  }
+
+  invertColorSelection(): void {
+    const current = this.selectedColorIds();
+    const next = new Set<string>();
+    for (const c of this.displayedColors()) {
+      if (!current.has(c.id)) {
+        next.add(c.id);
+      }
+    }
+    this.selectedColorIds.set(next);
+  }
+
+  async copySelectedAsHtml(): Promise<void> {
+    const targets = this.effectiveColors();
+    if (targets.length === 0) return;
+    const { html, plain } = buildGmailHtmlFragment(
+      targets,
+      this.analysis().cssVariables,
+      this.analysis().title,
+    );
+    const ok = await this.platform.copyHtml(html, plain);
+    const countLabel =
+      this.selectedCount() > 0
+        ? `${targets.length} selected ${targets.length === 1 ? 'tile' : 'tiles'}`
+        : `all ${targets.length} tiles`;
+    this.notify(
+      ok
+        ? `Copied ${countLabel} as HTML (ready to paste into Gmail)`
+        : 'HTML clipboard copy failed',
+    );
+  }
+
   async analyzeUrl(url: string): Promise<void> {
+    const epoch = ++this.analysisEpoch;
     this.busy.set(true);
     this.busyLabel.set(`Fetching ${url.trim()}…`);
     this.error.set(null);
+    this.screenshotError.set(null);
+
+    // Kick off live website screenshot capture in parallel on desktop so it is ready immediately in Image & Gradient
+    const shotPromise = this.platform.isDesktop ? this.runScreenshotCapture(url, epoch) : null;
+
     try {
       const payload = await this.platform.fetchWebsite(url);
+      if (epoch !== this.analysisEpoch) return;
       const result = analyzeWebsitePayload(payload);
       this.analysis.set(result);
+      this.deselectAllColors();
       this.selectedColorId.set(result.colors[0]?.id ?? null);
+      this.studioImageUrl.set(result.sourceLabel);
       this.activeSection.set('analyze');
       this.syncTopPaletteFromAnalysis(result);
       this.notify(
         `Extracted ${result.colors.length} colors & ${result.cssVariables.length} CSS variables`,
       );
+      // If the parallel screenshot already resolved before fetchWebsite finished, attach it now
+      if (shotPromise) {
+        void shotPromise.then((dataUrl) => {
+          if (dataUrl && epoch === this.analysisEpoch) {
+            this.attachScreenshotToCurrentAnalysis(dataUrl, result.title, result.sourceLabel);
+          }
+        });
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.error.set(msg);
     } finally {
-      this.busy.set(false);
-      this.busyLabel.set('');
+      if (epoch === this.analysisEpoch) {
+        this.busy.set(false);
+        this.busyLabel.set('');
+      }
+    }
+  }
+
+  /** Captures (or refreshes) a website screenshot directly into the Image & Gradient studio. */
+  async captureUrlScreenshot(url: string): Promise<void> {
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    if (!this.platform.isDesktop) {
+      this.screenshotError.set(
+        'Live website screenshots require the Color Commander desktop app (Tauri).',
+      );
+      return;
+    }
+    const epoch = ++this.analysisEpoch;
+    const dataUrl = await this.runScreenshotCapture(trimmed, epoch);
+    if (dataUrl && epoch === this.analysisEpoch) {
+      const label = trimmed.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+      this.studioImageDataUrl.set(dataUrl);
+      this.studioImageName.set(label);
+      this.studioImageSource.set('url');
+      this.studioImageUrl.set(trimmed);
+      if (this.analysis().sourceType === 'url' && this.analysis().sourceLabel === trimmed) {
+        this.analysis.update((cur) => ({ ...cur, previewDataUrl: dataUrl }));
+      }
+      this.notify(`Screenshot captured (${this.screenshotEngine() ?? 'headless'})`);
     }
   }
 
   async analyzeFiles(files: readonly FileInputPayload[]): Promise<void> {
     if (files.length === 0) return;
+    const epoch = ++this.analysisEpoch;
     this.busy.set(true);
     this.busyLabel.set(`Analyzing ${files[0].name}…`);
     this.error.set(null);
+    this.screenshotBusy.set(false);
+    this.screenshotError.set(null);
     try {
       const result = await analyzeFile(files[0]);
+      if (epoch !== this.analysisEpoch) return;
       this.analysis.set(result);
+      this.deselectAllColors();
       this.selectedColorId.set(result.colors[0]?.id ?? null);
-      if (result.sourceType === 'image' && result.previewDataUrl) {
+      // Forward visual previews (Images, rendered PDF Page 1, SVGs) directly to Image & Gradient studios
+      if (result.previewDataUrl) {
         this.studioImageDataUrl.set(result.previewDataUrl);
         this.studioImageName.set(result.title);
+        const srcKind =
+          result.sourceType === 'pdf' ||
+          result.sourceType === 'svg' ||
+          result.sourceType === 'image'
+            ? result.sourceType
+            : 'image';
+        this.studioImageSource.set(srcKind);
+        this.studioImageUrl.set(null);
+        this.screenshotEngine.set(null);
       }
       this.syncTopPaletteFromAnalysis(result);
       this.activeSection.set('analyze');
@@ -152,8 +331,10 @@ export class PaletteStore {
       const msg = err instanceof Error ? err.message : String(err);
       this.error.set(msg);
     } finally {
-      this.busy.set(false);
-      this.busyLabel.set('');
+      if (epoch === this.analysisEpoch) {
+        this.busy.set(false);
+        this.busyLabel.set('');
+      }
     }
   }
 
@@ -172,6 +353,7 @@ export class PaletteStore {
     this.error.set(null);
     const result = analyzePastedCode(code, label);
     this.analysis.set(result);
+    this.deselectAllColors();
     this.selectedColorId.set(result.colors[0]?.id ?? null);
     this.syncTopPaletteFromAnalysis(result);
     this.notify(
@@ -198,6 +380,7 @@ export class PaletteStore {
       warnings: [],
       totalMatches: colors.length,
     });
+    this.deselectAllColors();
     this.selectedColorId.set(colors[0]?.id ?? null);
     this.activeSection.set('analyze');
   }
@@ -270,6 +453,74 @@ export class PaletteStore {
       }
       this.selectedColorId.set(info.id);
     }
+  }
+
+  private async runScreenshotCapture(url: string, epoch: number): Promise<string | null> {
+    this.screenshotBusy.set(true);
+    this.screenshotError.set(null);
+    try {
+      const shot = await this.platform.captureWebsiteScreenshot(url);
+      if (epoch !== this.analysisEpoch) return null;
+      if (shot) {
+        this.screenshotEngine.set(shot.engine);
+        return shot.dataUrl;
+      }
+      return null;
+    } catch (err) {
+      if (epoch === this.analysisEpoch) {
+        this.screenshotError.set(err instanceof Error ? err.message : String(err));
+      }
+      return null;
+    } finally {
+      if (epoch === this.analysisEpoch) {
+        this.screenshotBusy.set(false);
+      }
+    }
+  }
+
+  private attachScreenshotToCurrentAnalysis(
+    dataUrl: string,
+    title: string,
+    sourceUrl: string,
+  ): void {
+    this.studioImageDataUrl.set(dataUrl);
+    this.studioImageName.set(title || sourceUrl);
+    this.studioImageSource.set('url');
+    this.studioImageUrl.set(sourceUrl);
+    this.analysis.update((cur) => ({ ...cur, previewDataUrl: dataUrl }));
+
+    // If static HTML/CSS returned very few colors (e.g. Canvas/SPA site), enrich Analyze from screenshot pixels
+    if (this.analysis().colors.length < 3 && typeof document !== 'undefined') {
+      void loadImage(dataUrl)
+        .then((img) => {
+          const { data, width, height } = imageToPixelData(img, 200);
+          const visual = extractPaletteFromPixels(
+            data,
+            width,
+            height,
+            10,
+            'dominant',
+            'Screenshot',
+          );
+          if (visual.colors.length > 0) {
+            this.analysis.update((cur) => {
+              const existingHexes = new Set(cur.colors.map((c) => c.hex));
+              const extra = visual.colors.filter((c) => !existingHexes.has(c.hex));
+              const merged = [...cur.colors, ...extra];
+              return { ...cur, colors: merged, totalMatches: cur.totalMatches + extra.length };
+            });
+            this.syncTopPaletteFromAnalysis(this.analysis());
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    const engine = this.screenshotEngine();
+    this.notify(
+      engine
+        ? `Screenshot captured (${engine}) — ready in Image & Gradient`
+        : 'Website screenshot ready in Image & Gradient',
+    );
   }
 
   private syncTopPaletteFromAnalysis(result: AnalysisResult): void {

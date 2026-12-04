@@ -211,6 +211,95 @@ ${rects}
   }
 }
 
+/**
+ * Builds a Gmail / Apple Mail / Outlook compatible rich HTML fragment using inline styles
+ * and a classic table grid (no `<style>` blocks or CSS Grid that email clients strip),
+ * paired with a clean plain-text fallback.
+ */
+export function buildGmailHtmlFragment(
+  colors: readonly ColorInfo[],
+  cssVariables: readonly CssVariableEntry[],
+  title = 'Color Palette',
+): { html: string; plain: string } {
+  const colsPerRow = Math.min(4, Math.max(1, colors.length));
+  const selectedVarNames = new Set(colors.flatMap((c) => c.variables));
+  const matchingVars = cssVariables.filter(
+    (v) => selectedVarNames.has(v.name) || colors.some((c) => c.hex === v.resolvedHex),
+  );
+
+  const cellHtml = (c: ColorInfo): string => {
+    // Composite alpha colors over pure white for email clients that ignore rgba() in backgrounds
+    const r = Math.round(c.rgba.r * c.rgba.a + 255 * (1 - c.rgba.a));
+    const g = Math.round(c.rgba.g * c.rgba.a + 255 * (1 - c.rgba.a));
+    const b = Math.round(c.rgba.b * c.rgba.a + 255 * (1 - c.rgba.a));
+    const emailBg = formatHex({ r, g, b, a: 1 });
+    const extra =
+      c.variables.length > 0
+        ? escapeHtml(c.variables[0])
+        : escapeHtml(`${c.tailwind.exact ? '' : '≈ '}${c.tailwind.name}`);
+
+    return `<td width="176" valign="top" style="padding:6px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="164" style="border:1px solid #d9d9d9;border-radius:6px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;border-collapse:separate;overflow:hidden;">
+        <tr>
+          <td height="92" bgcolor="${emailBg}" style="height:92px;background-color:${emailBg};border-bottom:1px solid #e4e4e4;font-size:1px;line-height:1px;">&nbsp;</td>
+        </tr>
+        <tr>
+          <td style="padding:9px 10px 10px 10px;background-color:#ffffff;color:#111111;">
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:#0a0a0a;margin:0 0 4px 0;">${escapeHtml(c.hexAlpha)}</div>
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.45;color:#555555;margin:0;">${escapeHtml(c.rgbString)}</div>
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.45;color:#555555;margin:0;">${escapeHtml(c.oklchString)}</div>
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.45;color:#555555;margin:0;">${escapeHtml(c.hslString)}</div>
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;line-height:1.4;color:#777777;margin:5px 0 0 0;padding-top:5px;border-top:1px solid #eeeeee;">${extra}</div>
+          </td>
+        </tr>
+      </table>
+    </td>`;
+  };
+
+  const rowsHtml: string[] = [];
+  for (let i = 0; i < colors.length; i += colsPerRow) {
+    const slice = colors.slice(i, i + colsPerRow);
+    const cells = slice.map(cellHtml);
+    while (cells.length < colsPerRow) {
+      cells.push('<td width="176" style="padding:6px;">&nbsp;</td>');
+    }
+    rowsHtml.push(`<tr>${cells.join('')}</tr>`);
+  }
+
+  let varsBlock = '';
+  if (matchingVars.length > 0) {
+    const seen = new Set<string>();
+    const varLines: string[] = [];
+    for (const v of matchingVars) {
+      const key = `${v.selector}::${v.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      varLines.push(`  ${v.name}: ${v.resolvedHex}; /* ${v.oklchString} */`);
+    }
+    if (varLines.length > 0) {
+      varsBlock = `<pre style="margin:12px 6px 0 6px;padding:10px 12px;border:1px solid #e4e4e4;border-radius:6px;background-color:#f8f8f8;color:#111111;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;white-space:pre-wrap;">:root {\n${escapeHtml(varLines.join('\n'))}\n}</pre>`;
+    }
+  }
+
+  const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111111;">
+  <div style="margin:0 6px 6px 6px;font-size:13px;font-weight:600;color:#111111;">${escapeHtml(title)} <span style="font-weight:400;color:#666666;">(${colors.length} ${colors.length === 1 ? 'color' : 'colors'})</span></div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+    ${rowsHtml.join('\n    ')}
+  </table>
+  ${varsBlock}
+</div>`;
+
+  const plainLines = [
+    `${title} (${colors.length} ${colors.length === 1 ? 'color' : 'colors'})`,
+    ...colors.map(
+      (c) =>
+        `${c.hexAlpha}  |  ${c.rgbString}  |  ${c.oklchString}  |  ${c.hslString}${c.variables[0] ? `  |  ${c.variables[0]}` : ''}`,
+    ),
+  ];
+
+  return { html, plain: plainLines.join('\n') };
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')

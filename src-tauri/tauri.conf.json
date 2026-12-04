@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Color Commander",
-  "version": "../package.json",
+  "version": "1.0.0",
   "identifier": "io.github.krocon.colorcommander",
   "build": {
     "frontendDist": "../dist/color-commander/browser",

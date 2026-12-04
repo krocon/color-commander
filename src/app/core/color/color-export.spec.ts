@@ -1,4 +1,9 @@
-import { buildAseBinary, exportPaletteCode, parseAseBinary } from './color-export';
+import {
+  buildAseBinary,
+  buildGmailHtmlFragment,
+  exportPaletteCode,
+  parseAseBinary,
+} from './color-export';
 import { buildColorInfo, parseColor } from './color-math';
 
 describe('color-export', () => {
@@ -35,5 +40,17 @@ describe('color-export', () => {
     expect(decoded[0].hex).toBe('#0969da');
     expect(decoded[0].name).toBe('--accent-primary');
     expect(decoded[1].hex).toBe('#1f2328');
+  });
+
+  it('generates Gmail-safe inline-styled HTML fragment and plain fallback', () => {
+    const { html, plain } = buildGmailHtmlFragment(sampleColors, [], 'Brand Tokens');
+    expect(html).not.toContain('<style');
+    expect(html).toContain('<table');
+    expect(html).toContain('bgcolor="#0969da"');
+    expect(html).toContain('background-color:#0969da');
+    expect(html).toContain('#1f2328');
+    expect(html).toContain('--accent-primary');
+    expect(plain).toContain('Brand Tokens (2 colors)');
+    expect(plain).toContain('#0969da');
   });
 });

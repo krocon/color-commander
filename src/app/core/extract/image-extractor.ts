@@ -3,6 +3,7 @@ import {
   buildColorInfo,
   formatHex,
   oklabDistance,
+  parseColor,
   rgbToOklab,
   rgbToOklch,
 } from '../color/color-math';
@@ -300,8 +301,76 @@ function scoreForMood(l: number, c: number, weight: number, mood: ImageMood): nu
       return (1 - Math.abs(l - 0.35) * 1.8 + c * 3.8) * wBoost;
     case 'dark':
       return ((1 - l) * 2.2 + c * 1.4) * wBoost;
+    case 'analyzed':
     case 'dominant':
     default:
       return weight * 10 + c * 0.35;
   }
+}
+
+/**
+ * Places pins on the pixels of `data` that best match `targetHexes` (e.g. top colors from Analyze),
+ * keeping pins spatially separated so they never overlap on the same pixel.
+ */
+export function locateColorPinsOnImage(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  targetHexes: readonly string[],
+): SampledPin[] {
+  const targets = targetHexes
+    .slice(0, 5)
+    .map((h) => parseColor(h))
+    .filter((c): c is Rgba => c !== null);
+
+  if (targets.length === 0 || width === 0 || height === 0) {
+    return [];
+  }
+
+  const totalPixels = width * height;
+  const stride = Math.max(1, Math.floor(totalPixels / 4000));
+  const placed: SampledPin[] = [];
+
+  for (let tIdx = 0; tIdx < targets.length; tIdx++) {
+    const target = targets[tIdx];
+    const tLab = rgbToOklab(target.r, target.g, target.b);
+    let bestX = 0.2 + tIdx * 0.15;
+    let bestY = 0.5;
+    let bestHex = formatHex(target);
+    let bestScore = Infinity;
+
+    for (let idx = 0; idx < totalPixels; idx += stride) {
+      const o = idx * 4;
+      if (data[o + 3] < 128) continue;
+      const r = data[o];
+      const g = data[o + 1];
+      const b = data[o + 2];
+      const lab = rgbToOklab(r, g, b);
+      const colorErr = Math.hypot(lab.l - tLab.l, lab.a - tLab.a, lab.b - tLab.b);
+
+      const nx = (idx % width) / Math.max(1, width - 1);
+      const ny = Math.floor(idx / width) / Math.max(1, height - 1);
+
+      // Slightly discourage edge pixels and pins directly on top of an already-placed pin
+      const edgePenalty = nx < 0.04 || nx > 0.96 || ny < 0.04 || ny > 0.96 ? 0.02 : 0;
+      const overlapPenalty = placed.some((p) => Math.hypot(p.x - nx, p.y - ny) < 0.07) ? 0.15 : 0;
+      const score = colorErr + edgePenalty + overlapPenalty;
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestX = nx;
+        bestY = ny;
+        bestHex = formatHex({ r, g, b, a: 1 });
+      }
+    }
+
+    placed.push({
+      id: `pin-${tIdx}`,
+      x: bestX,
+      y: bestY,
+      hex: bestHex,
+    });
+  }
+
+  return placed;
 }

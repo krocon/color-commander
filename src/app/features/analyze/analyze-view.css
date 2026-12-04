@@ -102,6 +102,26 @@
   min-width: 0;
 }
 
+.preview-thumb-btn {
+  display: inline-flex;
+  padding: 0;
+  width: 48px;
+  height: 30px;
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-xs);
+  overflow: hidden;
+  background: var(--cc-surface-subtle);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.preview-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .source-title {
   margin: 0;
   font-size: 14px;
@@ -184,6 +204,23 @@
   color: var(--cc-muted);
 }
 
+.selection-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.selection-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-active-bg);
+  color: var(--cc-active-text);
+}
+
 .stage {
   display: flex;
   flex-direction: column;
@@ -207,11 +244,22 @@
   border-radius: var(--cc-radius-md);
   background: var(--cc-surface);
   overflow: hidden;
-  transition: border-color 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &.focused {
+    border-color: var(--cc-border-strong);
+  }
 
   &.selected {
     border-color: var(--cc-text);
+    box-shadow: 0 0 0 1px var(--cc-text);
   }
+}
+
+.card-swatch-wrap {
+  position: relative;
 }
 
 .card-swatch {
@@ -223,6 +271,57 @@
   border: 0;
   border-bottom: 1px solid var(--cc-border);
   cursor: pointer;
+}
+
+.tile-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--cc-radius-xs);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  background: rgba(0, 0, 0, 0.36);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 110ms ease;
+
+  &[aria-checked='true'] {
+    opacity: 1;
+    background: var(--cc-active-bg);
+    color: var(--cc-active-text);
+    border-color: var(--cc-active-bg);
+  }
+}
+
+.cards-grid.has-selection .tile-check,
+.stripes-stage.has-selection .tile-check,
+.color-card:hover .tile-check,
+.color-card:focus-within .tile-check,
+.stripe-col:hover .tile-check,
+.stripe-col:focus-within .tile-check {
+  opacity: 1;
+}
+
+.stripe-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stripe-check {
+  position: static;
+  flex-shrink: 0;
+}
+
+.stripe-col.selected {
+  box-shadow: inset 0 0 0 3px var(--cc-text);
 }
 
 .card-swatch-fill {

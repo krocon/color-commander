@@ -7,14 +7,21 @@ import {
   ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ImageMood, SampledPin } from '../../core/color/color.models';
-import { buildColorInfo, formatHex, parseColor } from '../../core/color/color-math';
+import {
+  buildColorInfo,
+  deduplicateColors,
+  formatHex,
+  parseColor,
+} from '../../core/color/color-math';
 import { bytesToBase64, loadImage } from '../../core/extract/document-extractor';
 import {
   extractPaletteFromPixels,
   imageToPixelData,
+  locateColorPinsOnImage,
   samplePixelAt,
 } from '../../core/extract/image-extractor';
 import { PlatformService } from '../../core/platform/platform.service';
@@ -28,10 +35,11 @@ import { PaletteStore } from '../../core/state/palette.store';
 })
 export class ImageExtractComponent implements AfterViewInit {
   protected readonly store = inject(PaletteStore);
-  private readonly platform = inject(PlatformService);
+  protected readonly platform = inject(PlatformService);
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('imageStage');
 
   protected readonly moods: readonly { id: ImageMood; label: string }[] = [
+    { id: 'analyzed', label: 'Analyzed' },
     { id: 'colorful', label: 'Colorful' },
     { id: 'bright', label: 'Bright' },
     { id: 'muted', label: 'Muted' },
@@ -43,12 +51,34 @@ export class ImageExtractComponent implements AfterViewInit {
   protected readonly mood = signal<ImageMood>('colorful');
   protected readonly pins = signal<readonly SampledPin[]>([]);
   protected readonly imageSrc = signal<string>('');
-  protected readonly imageName = signal<string>('Studio Composition');
+  protected readonly imageName = signal<string>('Bauhaus Composition');
 
   private pixelData: Uint8ClampedArray | null = null;
   private pixelW = 0;
   private pixelH = 0;
   private draggingPinId: string | null = null;
+
+  protected readonly sourceBadge = computed(() => {
+    switch (this.store.studioImageSource()) {
+      case 'url':
+        return this.store.screenshotEngine()
+          ? `URL · ${this.store.screenshotEngine()}`
+          : 'URL SCREENSHOT';
+      case 'pdf':
+        return 'PDF PAGE 1';
+      case 'svg':
+        return 'SVG';
+      case 'image':
+        return 'IMAGE';
+      default:
+        return 'SAMPLE';
+    }
+  });
+
+  protected readonly analyzedTopHexes = computed(() => {
+    const merged = deduplicateColors(this.store.displayedColors(), 0.045);
+    return merged.slice(0, 5).map((c) => c.hex);
+  });
 
   protected readonly swatchInfos = computed(() =>
     this.pins().map((pin, idx) => {
@@ -60,8 +90,17 @@ export class ImageExtractComponent implements AfterViewInit {
   constructor() {
     effect(() => {
       const external = this.store.studioImageDataUrl();
-      if (external && external !== this.imageSrc()) {
-        this.imageName.set(this.store.studioImageName());
+      const externalName = this.store.studioImageName();
+      const source = this.store.studioImageSource();
+      if (external && external !== untracked(() => this.imageSrc())) {
+        this.imageName.set(externalName);
+        // When arriving from an analyzed URL/PDF/SVG, default to matching the Page 1 analyzed colors on the visual preview
+        if (
+          (source === 'url' || source === 'pdf' || source === 'svg') &&
+          untracked(() => this.analyzedTopHexes().length > 0)
+        ) {
+          this.mood.set('analyzed');
+        }
         void this.loadFromDataUrl(external);
       }
     });
@@ -70,11 +109,17 @@ export class ImageExtractComponent implements AfterViewInit {
   ngAfterViewInit(): void {
     const existing = this.store.studioImageDataUrl();
     if (existing) {
+      this.imageName.set(this.store.studioImageName());
+      const src = this.store.studioImageSource();
+      if ((src === 'url' || src === 'pdf' || src === 'svg') && this.analyzedTopHexes().length > 0) {
+        this.mood.set('analyzed');
+      }
       void this.loadFromDataUrl(existing);
-    } else {
+    } else if (!this.store.screenshotBusy()) {
       const sample = this.createBuiltInArtwork();
       this.store.studioImageDataUrl.set(sample);
       this.store.studioImageName.set('Bauhaus Composition');
+      this.store.studioImageSource.set('sample');
       void this.loadFromDataUrl(sample);
     }
   }
@@ -87,8 +132,19 @@ export class ImageExtractComponent implements AfterViewInit {
     const dataUrl = `data:${mime};base64,${bytesToBase64(f.bytes)}`;
     this.store.studioImageDataUrl.set(dataUrl);
     this.store.studioImageName.set(f.name);
+    this.store.studioImageSource.set('image');
+    this.store.studioImageUrl.set(null);
     this.imageName.set(f.name);
+    if (this.mood() === 'analyzed') {
+      this.mood.set('colorful');
+    }
     await this.loadFromDataUrl(dataUrl);
+  }
+
+  protected onRefreshScreenshot(): void {
+    const url = this.store.studioImageUrl();
+    if (!url) return;
+    void this.store.captureUrlScreenshot(url);
   }
 
   protected setMood(mood: ImageMood): void {
@@ -155,7 +211,7 @@ export class ImageExtractComponent implements AfterViewInit {
     this.imageSrc.set(dataUrl);
     try {
       const img = await loadImage(dataUrl);
-      const { data, width, height } = imageToPixelData(img, 220);
+      const { data, width, height } = imageToPixelData(img, 240);
       this.pixelData = data;
       this.pixelW = width;
       this.pixelH = height;
@@ -167,18 +223,30 @@ export class ImageExtractComponent implements AfterViewInit {
 
   private recomputeMoodPins(): void {
     if (!this.pixelData || this.pixelW === 0) return;
+
+    if (this.mood() === 'analyzed') {
+      const targets = this.analyzedTopHexes();
+      if (targets.length > 0) {
+        const matched = locateColorPinsOnImage(this.pixelData, this.pixelW, this.pixelH, targets);
+        if (matched.length > 0) {
+          this.pins.set(matched);
+          return;
+        }
+      }
+    }
+
     const res = extractPaletteFromPixels(
       this.pixelData,
       this.pixelW,
       this.pixelH,
       5,
-      this.mood(),
+      this.mood() === 'analyzed' ? 'dominant' : this.mood(),
       this.imageName(),
     );
     this.pins.set(res.pins);
   }
 
-  /** Renders a crisp abstract architectural artwork so the Image Extractor works immediately on launch. */
+  /** Renders a crisp abstract architectural artwork as initial fallback before any URL/file is analyzed. */
   private createBuiltInArtwork(): string {
     const canvas = document.createElement('canvas');
     canvas.width = 960;
@@ -193,7 +261,6 @@ export class ImageExtractComponent implements AfterViewInit {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 960, 580);
 
-    // Warm sun disc
     const sun = ctx.createRadialGradient(690, 190, 10, 690, 190, 190);
     sun.addColorStop(0, '#ffd166');
     sun.addColorStop(0.65, '#f26419');
@@ -203,7 +270,6 @@ export class ImageExtractComponent implements AfterViewInit {
     ctx.arc(690, 190, 190, 0, Math.PI * 2);
     ctx.fill();
 
-    // Magenta geometric ribbon
     ctx.fillStyle = '#ba1650';
     ctx.beginPath();
     ctx.moveTo(80, 580);
@@ -213,11 +279,9 @@ export class ImageExtractComponent implements AfterViewInit {
     ctx.closePath();
     ctx.fill();
 
-    // Soft blush highlight block
     ctx.fillStyle = '#ff98bb';
     ctx.fillRect(520, 320, 320, 170);
 
-    // Cream architectural band
     ctx.fillStyle = '#f4f1ea';
     ctx.fillRect(90, 80, 210, 130);
 

@@ -26,8 +26,9 @@
 
 .toolbar-left {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .studio-heading {
@@ -37,7 +38,31 @@
   letter-spacing: -0.02em;
 }
 
+.source-chip {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: var(--cc-radius-full);
+  border: 1px solid var(--cc-border);
+  color: var(--cc-muted);
+}
+
 .file-name {
+  font-size: 12px;
+  color: var(--cc-muted);
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shot-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-sm);
   font-size: 12px;
   color: var(--cc-muted);
 }
@@ -64,6 +89,7 @@
 }
 
 .image-frame {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -75,6 +101,18 @@
   background: var(--cc-surface-subtle);
   min-height: 300px;
   overflow: hidden;
+}
+
+.capture-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: var(--cc-radius-full);
+  background: var(--cc-active-bg);
+  color: var(--cc-active-text);
+  font-size: 11px;
 }
 
 .image-stage {

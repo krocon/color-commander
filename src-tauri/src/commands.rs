@@ -1,6 +1,9 @@
 //! Thin Tauri command layer bridging the frontend to pure Rust modules.
 
 use crate::file_io::{PickedFile, SaveFileRequest, pick_files_sync, save_file_sync};
+use crate::screenshot::{
+    ScreenshotPayload, capture_website_screenshot as do_capture_website_screenshot,
+};
 use crate::web_fetch::{WebsitePayload, fetch_website as do_fetch_website};
 use serde::Serialize;
 
@@ -26,6 +29,11 @@ pub fn get_app_info() -> AppInfo {
 #[tauri::command]
 pub async fn fetch_website(url: String) -> Result<WebsitePayload, String> {
     do_fetch_website(&url).await
+}
+
+#[tauri::command]
+pub async fn capture_website_screenshot(url: String) -> Result<ScreenshotPayload, String> {
+    do_capture_website_screenshot(&url).await
 }
 
 #[tauri::command]

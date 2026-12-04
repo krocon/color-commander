@@ -95,7 +95,7 @@ export type HarmonyMode =
 
 export type CvdMode = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
 
-export type ImageMood = 'colorful' | 'bright' | 'muted' | 'deep' | 'dark' | 'dominant';
+export type ImageMood = 'analyzed' | 'colorful' | 'bright' | 'muted' | 'deep' | 'dark' | 'dominant';
 
 export type ColorSortMode = 'frequency' | 'hue' | 'lightness' | 'chroma' | 'contrast';
 

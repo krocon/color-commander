@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  HostListener,
+  inject,
+  signal,
+} from '@angular/core';
 import { ColorInfo, ColorSortMode, ExportFormat } from '../../core/color/color.models';
 import {
   buildAseBinary,
@@ -36,7 +43,7 @@ export class AnalyzeViewComponent {
 
   protected readonly exportBundle = computed(() =>
     exportPaletteCode(
-      this.store.displayedColors(),
+      this.store.effectiveColors(),
       this.store.analysis().cssVariables,
       this.exportFormat(),
       this.store.analysis().title,
@@ -57,6 +64,10 @@ export class AnalyzeViewComponent {
   });
 
   protected readonly stripeColors = computed(() => this.store.displayedColors().slice(0, 16));
+
+  protected isTileSelected(id: string): boolean {
+    return this.store.selectedColorIds().has(id);
+  }
 
   protected onUrlSubmit(event: Event): void {
     event.preventDefault();
@@ -98,14 +109,66 @@ export class AnalyzeViewComponent {
     this.varFilter.set((event.target as HTMLInputElement).value);
   }
 
+  /** Classic desktop tile selection: Click = single, Cmd/Ctrl+Click = toggle, Shift+Click = range, Alt+Click = copy OKLCH. */
   protected onSwatchClick(color: ColorInfo, event: MouseEvent): void {
-    this.store.selectedColorId.set(color.id);
-    if (event.shiftKey) {
-      void this.store.copyValue(color.rgbString, 'RGB');
-    } else if (event.altKey) {
+    if (event.altKey && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
+      this.store.selectedColorId.set(color.id);
       void this.store.copyValue(color.oklchString, 'OKLCH');
-    } else {
-      void this.store.copyValue(color.hexAlpha, 'HEX');
+      return;
+    }
+    this.store.selectColorTile(color.id, {
+      shiftKey: event.shiftKey,
+      toggleKey: event.metaKey || event.ctrlKey,
+    });
+  }
+
+  protected onSwatchDoubleClick(color: ColorInfo): void {
+    void this.store.copyValue(color.hexAlpha, 'HEX');
+  }
+
+  protected onTileCheckboxClick(color: ColorInfo, event: MouseEvent): void {
+    event.stopPropagation();
+    this.store.toggleColorTile(color.id, event.shiftKey);
+  }
+
+  protected onSelectAll(): void {
+    this.store.selectAllColors();
+  }
+
+  protected onDeselectAll(): void {
+    this.store.deselectAllColors();
+  }
+
+  protected onInvertSelection(): void {
+    this.store.invertColorSelection();
+  }
+
+  protected onCopyHtmlForGmail(): void {
+    void this.store.copySelectedAsHtml();
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  protected onWindowKeydown(event: KeyboardEvent): void {
+    if (this.store.activeSection() !== 'analyze') return;
+    const mode = this.viewMode();
+    if (mode !== 'cards' && mode !== 'stripes') return;
+    if (this.isTypingInEditable(event.target)) return;
+
+    const mod = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+
+    if (mod && !event.shiftKey && key === 'a') {
+      event.preventDefault();
+      this.store.selectAllColors();
+    } else if (event.key === 'Escape' && this.store.selectedCount() > 0) {
+      event.preventDefault();
+      this.store.deselectAllColors();
+    } else if (mod && event.shiftKey && key === 'i') {
+      event.preventDefault();
+      this.store.invertColorSelection();
+    } else if (mod && event.shiftKey && key === 'c') {
+      event.preventDefault();
+      void this.store.copySelectedAsHtml();
     }
   }
 
@@ -113,7 +176,8 @@ export class AnalyzeViewComponent {
     this.store.selectedColorId.set(color.id);
   }
 
-  protected onCopyText(value: string, label: string): void {
+  protected onCopyText(value: string, label: string, event?: MouseEvent): void {
+    event?.stopPropagation();
     void this.store.copyValue(value, label);
   }
 
@@ -139,7 +203,7 @@ export class AnalyzeViewComponent {
   }
 
   protected async onDownloadAse(): Promise<void> {
-    const colors = this.store.displayedColors();
+    const colors = this.store.effectiveColors();
     if (colors.length === 0) return;
     const ase = buildAseBinary(colors, this.store.analysis().title);
     const slug = this.safeSlug(this.store.analysis().title);
@@ -154,7 +218,7 @@ export class AnalyzeViewComponent {
   }
 
   protected async onCopyPngSheet(): Promise<void> {
-    const colors = this.store.displayedColors();
+    const colors = this.store.effectiveColors();
     if (colors.length === 0) return;
     const canvas = renderSwatchSheetCanvas(
       colors.slice(0, 48),
@@ -166,7 +230,7 @@ export class AnalyzeViewComponent {
   }
 
   protected async onDownloadPngSheet(): Promise<void> {
-    const colors = this.store.displayedColors();
+    const colors = this.store.effectiveColors();
     if (colors.length === 0) return;
     const canvas = renderSwatchSheetCanvas(
       colors.slice(0, 48),
@@ -189,7 +253,7 @@ export class AnalyzeViewComponent {
 
   protected onSendToWheel(): void {
     const hexes = this.store
-      .displayedColors()
+      .effectiveColors()
       .slice(0, 5)
       .map((c) => c.hex);
     this.store.sendToWheel(hexes, this.store.analysis().title);
@@ -197,14 +261,14 @@ export class AnalyzeViewComponent {
 
   protected onSendToGradient(): void {
     const hexes = this.store
-      .displayedColors()
+      .effectiveColors()
       .slice(0, 4)
       .map((c) => c.hex);
     this.store.sendToGradient(hexes);
   }
 
   protected onSendToContrast(color?: ColorInfo): void {
-    const list = this.store.displayedColors();
+    const list = this.store.effectiveColors();
     const fg = color?.hex ?? list[0]?.hex ?? '#000000';
     const bg = list.find((c) => c.hex !== fg)?.hex ?? '#ffffff';
     this.store.sendToContrast(fg, bg);
@@ -212,11 +276,23 @@ export class AnalyzeViewComponent {
 
   protected onSavePalette(): void {
     const hexes = this.store
-      .displayedColors()
+      .effectiveColors()
       .slice(0, 8)
       .map((c) => c.hex);
     if (hexes.length === 0) return;
     this.store.saveCurrentPalette(this.store.analysis().title, hexes);
+  }
+
+  private isTypingInEditable(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName.toLowerCase();
+    return (
+      tag === 'input' ||
+      tag === 'textarea' ||
+      tag === 'select' ||
+      tag === 'editlicious-editor' ||
+      target.isContentEditable
+    );
   }
 
   private safeSlug(title: string): string {
