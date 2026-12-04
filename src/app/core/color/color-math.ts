@@ -443,15 +443,16 @@ function parseAlpha(raw: string | undefined): number {
 
 function parseAngle(raw: string): number | null {
   const s = raw.trim().toLowerCase();
-  if (s.endsWith('deg')) return parseFloat(s.slice(0, -3));
-  if (s.endsWith('turn')) return parseFloat(s.slice(0, -4)) * 360;
-  if (s.endsWith('rad')) return (parseFloat(s.slice(0, -3)) * 180) / Math.PI;
-  if (s.endsWith('grad')) return parseFloat(s.slice(0, -4)) * 0.9;
-  const v = parseFloat(s);
+  let v: number;
+  if (s.endsWith('deg')) v = parseFloat(s.slice(0, -3));
+  else if (s.endsWith('turn')) v = parseFloat(s.slice(0, -4)) * 360;
+  else if (s.endsWith('grad')) v = parseFloat(s.slice(0, -4)) * 0.9;
+  else if (s.endsWith('rad')) v = (parseFloat(s.slice(0, -3)) * 180) / Math.PI;
+  else v = parseFloat(s);
   return Number.isFinite(v) ? v : null;
 }
 
-function splitCssArgs(body: string): { parts: string[]; alpha?: string } {
+function splitCssArgs(body: string, expectedMain = 3): { parts: string[]; alpha?: string } {
   const slashIdx = body.indexOf('/');
   const main = (slashIdx >= 0 ? body.slice(0, slashIdx) : body).trim();
   const alpha = slashIdx >= 0 ? body.slice(slashIdx + 1).trim() : undefined;
@@ -461,8 +462,8 @@ function splitCssArgs(body: string): { parts: string[]; alpha?: string } {
         .map((p) => p.trim())
         .filter(Boolean)
     : main.split(/\s+/).filter(Boolean);
-  if (!alpha && parts.length === 4) {
-    return { parts: parts.slice(0, 3), alpha: parts[3] };
+  if (!alpha && parts.length === expectedMain + 1) {
+    return { parts: parts.slice(0, expectedMain), alpha: parts[expectedMain] };
   }
   return { parts, alpha };
 }
@@ -566,7 +567,7 @@ export function parseColor(input: string): Rgba | null {
   }
 
   if (fn === 'color') {
-    const { parts, alpha } = splitCssArgs(body);
+    const { parts, alpha } = splitCssArgs(body, 4);
     if (parts.length < 4) return null;
     const space = parts[0];
     const v1 = parseFloat(parts[1]);

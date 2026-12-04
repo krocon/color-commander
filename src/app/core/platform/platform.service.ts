@@ -112,6 +112,19 @@ export class PlatformService {
     return invoke<WebsiteScreenshotResult>('capture_website_screenshot', { url });
   }
 
+  /** Subscribes to URLs intercepted by the Tauri desktop navigation safety guard. */
+  async onDroppedUrl(handler: (url: string) => void): Promise<() => void> {
+    if (!this.isDesktop) {
+      return () => undefined;
+    }
+    const { listen } = await import('@tauri-apps/api/event');
+    return listen<string>('cc://dropped-url', (event) => {
+      if (typeof event.payload === 'string' && event.payload.trim()) {
+        handler(event.payload);
+      }
+    });
+  }
+
   /** Opens one or more files using native Tauri dialog or browser file input. */
   async pickFiles(accept?: string): Promise<FileInputPayload[]> {
     if (this.isDesktop && !accept) {

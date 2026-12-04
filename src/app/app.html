@@ -133,8 +133,8 @@
   @if (draggingOver()) {
     <div class="drop-overlay" aria-live="polite">
       <div class="drop-card">
-        <strong>Drop to Analyze Colors</strong>
-        <span>PDF · PNG · JPG · WebP · SVG · HTML · CSS · SCSS · JSON · DOCX · PPTX · ASE</span>
+        <strong>{{ dropOverlayTitle() }}</strong>
+        <span>{{ dropOverlaySubtitle() }}</span>
       </div>
     </div>
   }

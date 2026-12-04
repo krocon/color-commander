@@ -16,6 +16,7 @@ import {
   FileInputPayload,
   loadImage,
 } from '../extract/document-extractor';
+import { extractUrlFromShortcutFile } from '../extract/drop-url';
 import { extractPaletteFromPixels, imageToPixelData } from '../extract/image-extractor';
 import { PlatformService } from '../platform/platform.service';
 
@@ -34,6 +35,7 @@ export class PaletteStore {
   readonly toast = signal<string>('');
 
   // Analyze workspace state
+  readonly urlInput = signal<string>('');
   readonly analysis = signal<AnalysisResult>(
     analyzePastedCode(SAMPLE_DESIGN_SYSTEM_CSS, 'Sample Design System'),
   );
@@ -230,20 +232,25 @@ export class PaletteStore {
   }
 
   async analyzeUrl(url: string): Promise<void> {
+    const trimmed = url.trim();
+    if (!trimmed) return;
     const epoch = ++this.analysisEpoch;
+    this.urlInput.set(trimmed);
+    this.activeSection.set('analyze');
     this.busy.set(true);
-    this.busyLabel.set(`Fetching ${url.trim()}…`);
+    this.busyLabel.set(`Fetching ${trimmed}…`);
     this.error.set(null);
     this.screenshotError.set(null);
 
     // Kick off live website screenshot capture in parallel on desktop so it is ready immediately in Image & Gradient
-    const shotPromise = this.platform.isDesktop ? this.runScreenshotCapture(url, epoch) : null;
+    const shotPromise = this.platform.isDesktop ? this.runScreenshotCapture(trimmed, epoch) : null;
 
     try {
-      const payload = await this.platform.fetchWebsite(url);
+      const payload = await this.platform.fetchWebsite(trimmed);
       if (epoch !== this.analysisEpoch) return;
       const result = analyzeWebsitePayload(payload);
       this.analysis.set(result);
+      this.urlInput.set(result.sourceLabel);
       this.deselectAllColors();
       this.selectedColorId.set(result.colors[0]?.id ?? null);
       this.studioImageUrl.set(result.sourceLabel);
@@ -298,6 +305,11 @@ export class PaletteStore {
 
   async analyzeFiles(files: readonly FileInputPayload[]): Promise<void> {
     if (files.length === 0) return;
+    const shortcutUrl = extractUrlFromShortcutFile(files[0]);
+    if (shortcutUrl) {
+      await this.analyzeUrl(shortcutUrl);
+      return;
+    }
     const epoch = ++this.analysisEpoch;
     this.busy.set(true);
     this.busyLabel.set(`Analyzing ${files[0].name}…`);

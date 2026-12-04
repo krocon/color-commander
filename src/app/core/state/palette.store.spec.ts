@@ -23,6 +23,15 @@ describe('PaletteStore multi-selection', () => {
               copiedPlain = plain;
               return true;
             },
+            fetchWebsite: async (url: string) => ({
+              finalUrl: url,
+              title: 'Mock Site',
+              html: '<style>:root { --brand: #0969da; }</style>',
+              stylesheets: [],
+              warnings: [],
+            }),
+            captureWebsiteScreenshot: async () => null,
+            onDroppedUrl: async () => () => undefined,
           },
         },
       ],
@@ -78,5 +87,15 @@ describe('PaletteStore multi-selection', () => {
     expect(copiedHtml).not.toContain(`bgcolor="${ids[0]}"`);
     expect(copiedHtml).not.toContain(`bgcolor="${ids[4]}"`);
     expect(copiedPlain).toContain('Test Five (2 colors)');
+  });
+
+  it('syncs urlInput and switches to analyze when analyzing a URL or .url shortcut file', async () => {
+    store.activeSection.set('explore');
+    const bytes = new TextEncoder().encode('[InternetShortcut]\r\nURL=https://stripe.com/\r\n');
+    await store.analyzeFiles([{ name: 'Stripe.url', mime: 'text/plain', bytes }]);
+
+    expect(store.activeSection()).toBe('analyze');
+    expect(store.urlInput()).toBe('https://stripe.com/');
+    expect(store.analysis().sourceType).toBe('url');
   });
 });

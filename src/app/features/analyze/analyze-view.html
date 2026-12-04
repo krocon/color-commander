@@ -7,9 +7,9 @@
         id="cc-url-input"
         type="text"
         class="cc-input url-input"
-        placeholder="Analyze website URL (e.g. github.com, stripe.com)…"
-        [value]="urlInput()"
-        (input)="urlInput.set($any($event.target).value)"
+        placeholder="Analyze or drop website URL (e.g. github.com, stripe.com)…"
+        [value]="store.urlInput()"
+        (input)="store.urlInput.set($any($event.target).value)"
       />
       <button type="submit" class="cc-btn cc-btn-primary" [disabled]="store.busy()">
         @if (store.busy()) {
@@ -288,7 +288,10 @@
       @case ('cards') {
         @if (store.displayedColors().length === 0) {
           <div class="empty-state">
-            <p>No colors found. Drop a PDF, image, SVG, HTML, CSS, or Office document anywhere.</p>
+            <p>
+              No colors found. Drop a website URL, PDF, image, SVG, HTML, CSS, or Office document
+              anywhere.
+            </p>
           </div>
         } @else {
           <div class="cards-grid" [class.has-selection]="store.selectedCount() > 0">

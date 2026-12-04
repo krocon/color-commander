@@ -34,7 +34,6 @@ export class AnalyzeViewComponent {
   protected readonly platform = inject(PlatformService);
   protected readonly theme = inject(ThemeService);
 
-  protected readonly urlInput = signal('');
   protected readonly viewMode = signal<AnalyzeViewMode>('cards');
   protected readonly exportFormat = signal<ExportFormat>('css');
   protected readonly showPasteDrawer = signal(false);
@@ -71,7 +70,7 @@ export class AnalyzeViewComponent {
 
   protected onUrlSubmit(event: Event): void {
     event.preventDefault();
-    const url = this.urlInput().trim();
+    const url = this.store.urlInput().trim();
     if (!url) return;
     void this.store.analyzeUrl(url);
   }
