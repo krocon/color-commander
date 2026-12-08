@@ -1,22 +1,22 @@
 <div class="image-layout">
   <header class="image-toolbar">
     <div class="toolbar-left">
-      <h1 class="studio-heading">Extract Theme from Image</h1>
+      <h1 class="studio-heading">{{ i18n.t('image.heading') }}</h1>
       <button type="button" class="cc-btn cc-btn-primary" (click)="onPickImage()">
-        Open Image…
+        {{ i18n.t('image.openImage') }}
       </button>
       @if (store.studioImageUrl() && platform.isDesktop) {
         <button
           type="button"
           class="cc-btn"
           [disabled]="store.screenshotBusy()"
-          title="Recapture website screenshot"
+          [title]="i18n.t('image.refreshTitle')"
           (click)="onRefreshScreenshot()"
         >
           @if (store.screenshotBusy()) {
-            Capturing…
+            {{ i18n.t('image.capturing') }}
           } @else {
-            Refresh Screenshot
+            {{ i18n.t('image.refreshScreenshot') }}
           }
         </button>
       }
@@ -24,16 +24,16 @@
       <span class="file-name cc-mono" [title]="imageName()">{{ imageName() }}</span>
     </div>
 
-    <div class="mood-bar" role="group" aria-label="Color mood">
-      @for (m of moods; track m.id) {
+    <div class="mood-bar" role="group" [attr.aria-label]="i18n.t('image.moodAria')">
+      @for (m of moods(); track m.id) {
         <button
           type="button"
           class="cc-btn"
           [attr.aria-pressed]="mood() === m.id"
           [title]="
             m.id === 'analyzed'
-              ? 'Locate the top colors from Analyze directly on this preview'
-              : 'Extract ' + m.label.toLowerCase() + ' theme'
+              ? i18n.t('image.moodAnalyzedTitle')
+              : i18n.t('image.moodThemeTitle', { mood: m.label.toLowerCase() })
           "
           (click)="setMood(m.id)"
         >
@@ -45,9 +45,9 @@
 
   @if (store.screenshotError(); as shotErr) {
     <div class="shot-notice" role="status">
-      <span>Screenshot unavailable: {{ shotErr }}</span>
+      <span>{{ i18n.t('image.screenshotUnavailable', { error: shotErr }) }}</span>
       <button type="button" class="cc-btn" (click)="store.screenshotError.set(null)">
-        Dismiss
+        {{ i18n.t('analyze.dismiss') }}
       </button>
     </div>
   }
@@ -57,7 +57,7 @@
     <div class="image-frame">
       @if (store.screenshotBusy()) {
         <div class="capture-pill cc-mono" role="status" aria-live="polite">
-          Capturing live 1280×800 website screenshot…
+          {{ i18n.t('image.capturingLive') }}
         </div>
       }
 
@@ -72,7 +72,9 @@
               [style.top.%]="sw.pin.y * 100"
               [style.background-color]="sw.pin.hex"
               [style.color]="sw.info.bestTextColor"
-              [attr.aria-label]="'Drag sample pin ' + (sw.index + 1) + ': ' + sw.pin.hex"
+              [attr.aria-label]="
+                i18n.t('image.dragPinAria', { index: sw.index + 1, hex: sw.pin.hex })
+              "
               (pointerdown)="onPinDown(sw.pin.id, $event)"
               (pointermove)="onPinMove($event)"
               (pointerup)="onPinUp($event)"
@@ -83,8 +85,8 @@
         </div>
       }
       <p class="pin-hint">
-        Drag any numbered pin across the preview to sample a color live · Switch to
-        <strong>Analyzed</strong> to locate Page 1 colors.
+        {{ i18n.t('image.pinHintBefore') }}<strong>{{ i18n.t('image.mood.analyzed') }}</strong
+        >{{ i18n.t('image.pinHintAfter') }}
       </p>
     </div>
 
@@ -129,11 +131,17 @@
   </div>
 
   <footer class="image-footer">
-    <button type="button" class="cc-btn" (click)="sendToWheel()">Open in Color Wheel</button>
-    <button type="button" class="cc-btn" (click)="sendToGradient()">Build Gradient</button>
-    <button type="button" class="cc-btn" (click)="openInAnalyze()">Inspect / Export</button>
+    <button type="button" class="cc-btn" (click)="sendToWheel()">
+      {{ i18n.t('image.openInWheel') }}
+    </button>
+    <button type="button" class="cc-btn" (click)="sendToGradient()">
+      {{ i18n.t('image.buildGradient') }}
+    </button>
+    <button type="button" class="cc-btn" (click)="openInAnalyze()">
+      {{ i18n.t('wheel.inspectExport') }}
+    </button>
     <button type="button" class="cc-btn cc-btn-primary" (click)="savePalette()">
-      Save Palette
+      {{ i18n.t('wheel.savePalette') }}
     </button>
   </footer>
 </div>

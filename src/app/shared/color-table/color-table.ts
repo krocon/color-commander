@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -26,6 +28,7 @@ import {
   TableOptionsIf,
 } from '@guiexpert/table';
 import { ColorInfo } from '../../core/color/color.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const ROW_HEIGHT = 44;
 const px = (v: number) => new Size(v, 'px');
@@ -68,12 +71,14 @@ class ColorCellRenderer implements CellRendererIf {
   selector: 'app-color-table',
   imports: [TableSignalComponent],
   template: `
-    <guiexpert-table-signal
-      class="cc-table-host"
-      [tableModel]="table.model"
-      [tableOptions]="table.options"
-      [(tableApi)]="api"
-    />
+    @for (lang of [i18n.locale()]; track lang) {
+      <guiexpert-table-signal
+        class="cc-table-host"
+        [tableModel]="table().model"
+        [tableOptions]="table().options"
+        [(tableApi)]="api"
+      />
+    }
   `,
   styleUrl: './color-table.css',
   encapsulation: ViewEncapsulation.None,
@@ -84,12 +89,14 @@ export class ColorTableComponent {
   readonly copyRequested = output<{ value: string; label: string }>();
   readonly selectRequested = output<ColorInfo>();
 
+  protected readonly i18n = inject(I18nService);
   protected readonly api = signal<TableApi | undefined>(undefined);
-  protected readonly table: { model: TableModelIf; options: TableOptionsIf };
+  protected readonly table = computed<{ model: TableModelIf; options: TableOptionsIf }>(() => {
+    this.i18n.locale();
+    return this.buildTable();
+  });
 
   constructor() {
-    this.table = this.buildTable();
-
     effect(() => {
       const api = this.api();
       const rows = this.colors();
@@ -125,87 +132,87 @@ export class ColorTableComponent {
     const columnDefs = [
       makeCol(
         'hex',
-        'Swatch',
+        this.i18n.t('table.colSwatch'),
         px(68),
         (cell, row, dom) => {
           const box = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(box, 'cc-tbl-swatch');
           dom.addClass(box, 'cc-swatch-surface');
           box.style.backgroundColor = row.rgbString;
-          box.title = `Select ${row.hexAlpha}`;
+          box.title = this.i18n.t('table.selectHexTitle', { hex: row.hexAlpha });
           dom.appendChild(cell, box);
         },
         (row) => this.selectRequested.emit(row),
       ),
       makeCol(
         'hexAlpha',
-        'HEX',
+        this.i18n.t('table.colHex'),
         px(108),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(span, 'cc-tbl-strong');
           dom.appendChild(span, dom.createText(row.hexAlpha));
-          span.title = 'Click to copy HEX';
+          span.title = this.i18n.t('table.clickCopyHex');
           dom.appendChild(cell, span);
         },
         (row) => this.copyRequested.emit({ value: row.hexAlpha, label: 'HEX' }),
       ),
       makeCol(
         'rgbString',
-        'RGB / RGBA',
+        this.i18n.t('table.colRgb'),
         px(166),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(span, 'cc-tbl-copy');
           dom.appendChild(span, dom.createText(row.rgbString));
-          span.title = 'Click to copy RGB';
+          span.title = this.i18n.t('table.clickCopyRgb');
           dom.appendChild(cell, span);
         },
         (row) => this.copyRequested.emit({ value: row.rgbString, label: 'RGB' }),
       ),
       makeCol(
         'oklchString',
-        'OKLCH',
+        this.i18n.t('table.colOklch'),
         px(208),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(span, 'cc-tbl-copy');
           dom.appendChild(span, dom.createText(row.oklchString));
-          span.title = 'Click to copy OKLCH';
+          span.title = this.i18n.t('table.clickCopyOklch');
           dom.appendChild(cell, span);
         },
         (row) => this.copyRequested.emit({ value: row.oklchString, label: 'OKLCH' }),
       ),
       makeCol(
         'hslString',
-        'HSLA',
+        this.i18n.t('table.colHsla'),
         px(164),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(span, 'cc-tbl-copy');
           dom.appendChild(span, dom.createText(row.hslString));
-          span.title = 'Click to copy HSLA';
+          span.title = this.i18n.t('table.clickCopyHsla');
           dom.appendChild(cell, span);
         },
         (row) => this.copyRequested.emit({ value: row.hslString, label: 'HSLA' }),
       ),
       makeCol(
         'tailwind',
-        'Tailwind',
+        this.i18n.t('table.colTailwind'),
         px(126),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(span, 'cc-tbl-tw');
           const prefix = row.tailwind.exact ? '' : '≈ ';
           dom.appendChild(span, dom.createText(`${prefix}${row.tailwind.name}`));
-          span.title = `Closest Tailwind token (${row.tailwind.hex})`;
+          span.title = this.i18n.t('table.closestTailwindToken', { hex: row.tailwind.hex });
           dom.appendChild(cell, span);
         },
         (row) => this.copyRequested.emit({ value: row.tailwind.name, label: 'Tailwind' }),
       ),
       makeCol(
         'contrastOnWhite',
-        'W / B Contrast',
+        this.i18n.t('table.colContrast'),
         px(124),
         (cell, row, dom) => {
           const wrap = dom.createElement<HTMLSpanElement>('span');
@@ -218,7 +225,7 @@ export class ColorTableComponent {
         },
         (row) => this.selectRequested.emit(row),
       ),
-      makeCol('count', 'Hits', px(68), (cell, row, dom) => {
+      makeCol('count', this.i18n.t('table.colHits'), px(68), (cell, row, dom) => {
         const span = dom.createElement<HTMLSpanElement>('span');
         dom.addClass(span, 'cc-tbl-muted');
         const label = row.percent !== undefined ? `${row.percent}%` : String(row.count);
@@ -227,7 +234,7 @@ export class ColorTableComponent {
       }),
       makeCol(
         'sources',
-        'Variables & Sources',
+        this.i18n.t('table.colVarsSources'),
         new Size(1, 'weight'),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
@@ -239,7 +246,10 @@ export class ColorTableComponent {
         },
         (row) => {
           if (row.variables[0]) {
-            this.copyRequested.emit({ value: `var(${row.variables[0]})`, label: 'CSS var' });
+            this.copyRequested.emit({
+              value: `var(${row.variables[0]})`,
+              label: this.i18n.t('analyze.cssVarLabel'),
+            });
           } else {
             this.selectRequested.emit(row);
           }
@@ -258,7 +268,7 @@ export class ColorTableComponent {
       headerSeparatorBorderVisible: true,
       getSelectionModel: () => new SelectionModel('none', 'single'),
       overlayOptions: {
-        noRowsText: 'No colors match the current filter.',
+        noRowsText: this.i18n.t('table.noColorRows'),
         loadingText: '…',
         loadingDelayInMs: 120,
       },

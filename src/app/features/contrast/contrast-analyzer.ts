@@ -8,6 +8,7 @@ import {
   rgbToOklch,
   suggestAccessibleColor,
 } from '../../core/color/color-math';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { PaletteStore } from '../../core/state/palette.store';
 
 @Component({
@@ -18,6 +19,7 @@ import { PaletteStore } from '../../core/state/palette.store';
 })
 export class ContrastAnalyzerComponent {
   protected readonly store = inject(PaletteStore);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly fgRgb = computed(
     () => parseColor(this.store.contrastFg()) ?? { r: 0, g: 0, b: 0, a: 1 },
@@ -109,5 +111,9 @@ export class ContrastAnalyzerComponent {
   protected lightnessPercent(hex: string): number {
     const rgb = parseColor(hex) ?? { r: 0, g: 0, b: 0, a: 1 };
     return Math.round(rgbToOklch(rgb).l * 100);
+  }
+
+  protected formatGrade(grade: string): string {
+    return grade === 'Fail' ? this.i18n.t('contrast.gradeFail') : grade;
   }
 }

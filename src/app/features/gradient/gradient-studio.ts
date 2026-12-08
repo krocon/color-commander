@@ -11,6 +11,7 @@ import { GradientStop } from '../../core/color/color.models';
 import { formatHex, hsvToRgb, parseColor } from '../../core/color/color-math';
 import { bytesToBase64, loadImage } from '../../core/extract/document-extractor';
 import { imageToPixelData, samplePixelAt } from '../../core/extract/image-extractor';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { PaletteStore } from '../../core/state/palette.store';
 import { CodeEditorComponent } from '../../shared/code-editor/code-editor';
@@ -33,6 +34,7 @@ interface ImageGradPin {
 })
 export class GradientStudioComponent {
   protected readonly store = inject(PaletteStore);
+  protected readonly i18n = inject(I18nService);
   private readonly platform = inject(PlatformService);
   private readonly imageStageRef = viewChild<ElementRef<HTMLDivElement>>('gradImageStage');
 
@@ -246,10 +248,14 @@ ${stops}
   </defs>
   <rect width="1200" height="675" fill="url(#g)" />
 </svg>`;
-    const ok = await this.platform.saveFile('gradient.svg', svg, 'image/svg+xml', 'SVG Image', [
-      'svg',
-    ]);
-    if (ok) this.store.notify('Saved gradient.svg');
+    const ok = await this.platform.saveFile(
+      'gradient.svg',
+      svg,
+      'image/svg+xml',
+      this.i18n.t('analyze.svgFilter'),
+      ['svg'],
+    );
+    if (ok) this.store.notify(this.i18n.t('analyze.savedFileToast', { filename: 'gradient.svg' }));
   }
 
   protected async savePng(): Promise<void> {
@@ -280,10 +286,14 @@ ${stops}
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
     if (!blob) return;
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    const ok = await this.platform.saveFile('gradient.png', bytes, 'image/png', 'PNG Image', [
-      'png',
-    ]);
-    if (ok) this.store.notify('Saved gradient.png');
+    const ok = await this.platform.saveFile(
+      'gradient.png',
+      bytes,
+      'image/png',
+      this.i18n.t('analyze.pngFilter'),
+      ['png'],
+    );
+    if (ok) this.store.notify(this.i18n.t('analyze.savedFileToast', { filename: 'gradient.png' }));
   }
 
   private async prepareImagePixels(dataUrl: string): Promise<void> {

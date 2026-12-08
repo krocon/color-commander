@@ -1,28 +1,32 @@
 <div class="analyze-shell">
   <!-- Source Input Bar -->
-  <section class="source-bar" aria-label="Analyze source">
+  <section class="source-bar" [attr.aria-label]="i18n.t('analyze.sourceBarAria')">
     <form class="url-form" (submit)="onUrlSubmit($event)">
-      <label class="cc-sr-only" for="cc-url-input">Website URL</label>
+      <label class="cc-sr-only" for="cc-url-input">{{ i18n.t('analyze.urlLabel') }}</label>
       <input
         id="cc-url-input"
         type="text"
         class="cc-input url-input"
-        placeholder="Analyze or drop website URL (e.g. github.com, stripe.com)…"
+        [placeholder]="i18n.t('analyze.urlPlaceholder')"
         [value]="store.urlInput()"
         (input)="store.urlInput.set($any($event.target).value)"
       />
       <button type="submit" class="cc-btn cc-btn-primary" [disabled]="store.busy()">
         @if (store.busy()) {
-          Analyzing…
+          {{ i18n.t('analyze.analyzing') }}
         } @else {
-          Analyze URL
+          {{ i18n.t('analyze.analyzeUrl') }}
         }
       </button>
     </form>
 
-    <div class="source-actions" role="group" aria-label="Document sources">
+    <div
+      class="source-actions"
+      role="group"
+      [attr.aria-label]="i18n.t('analyze.documentSourcesAria')"
+    >
       <button type="button" class="cc-btn" (click)="onOpenFiles()" [disabled]="store.busy()">
-        Open PDF / File…
+        {{ i18n.t('analyze.openFile') }}
       </button>
       <button
         type="button"
@@ -30,33 +34,39 @@
         [attr.aria-pressed]="showPasteDrawer()"
         (click)="showPasteDrawer.set(!showPasteDrawer())"
       >
-        Paste CSS / HTML
+        {{ i18n.t('analyze.pasteCssHtml') }}
       </button>
-      <button type="button" class="cc-btn" (click)="onLoadSample()">Sample</button>
+      <button type="button" class="cc-btn" (click)="onLoadSample()">
+        {{ i18n.t('analyze.sample') }}
+      </button>
     </div>
   </section>
 
   @if (store.error(); as err) {
     <div class="notice notice-error" role="alert">
       <span>{{ err }}</span>
-      <button type="button" class="cc-btn" (click)="store.error.set(null)">Dismiss</button>
+      <button type="button" class="cc-btn" (click)="store.error.set(null)">
+        {{ i18n.t('analyze.dismiss') }}
+      </button>
     </div>
   }
 
   @if (showPasteDrawer()) {
-    <section class="paste-drawer" aria-label="Paste CSS, HTML, SVG or JSON">
+    <section class="paste-drawer" [attr.aria-label]="i18n.t('analyze.pasteDrawerAria')">
       <div class="paste-header">
-        <span class="paste-title">Paste CSS, HTML, SVG, SCSS, or JSON tokens to analyze</span>
+        <span class="paste-title">{{ i18n.t('analyze.pasteTitle') }}</span>
         <div class="paste-actions">
           <button type="button" class="cc-btn cc-btn-primary" (click)="onAnalyzePaste()">
-            Extract Colors
+            {{ i18n.t('analyze.extractColors') }}
           </button>
-          <button type="button" class="cc-btn" (click)="showPasteDrawer.set(false)">Close</button>
+          <button type="button" class="cc-btn" (click)="showPasteDrawer.set(false)">
+            {{ i18n.t('analyze.close') }}
+          </button>
         </div>
       </div>
       <div class="paste-editor-wrap">
         <app-code-editor
-          label="Source code to extract colors from"
+          [label]="i18n.t('analyze.pasteEditorLabel')"
           language="CSS"
           [value]="pasteDraft()"
           (valueChange)="pasteDraft.set($event)"
@@ -72,8 +82,8 @@
         <button
           type="button"
           class="preview-thumb-btn"
-          title="Open screenshot / preview in Image Studio with sample pins"
-          aria-label="Open visual preview in Image Studio"
+          [title]="i18n.t('analyze.previewThumbTitle')"
+          [attr.aria-label]="i18n.t('analyze.previewThumbAria')"
           (click)="store.activeSection.set('image')"
         >
           <img [src]="previewUrl" alt="" class="preview-thumb-img" />
@@ -82,25 +92,29 @@
       <h1 class="source-title" [title]="store.analysis().sourceLabel">
         {{ store.analysis().title }}
       </h1>
-      <span class="meta-pill">{{ store.displayedColors().length }} colors</span>
+      <span class="meta-pill">{{
+        i18n.plural('store.colorCount', store.displayedColors().length)
+      }}</span>
       @if (store.analysis().cssVariables.length > 0) {
-        <span class="meta-pill">{{ store.analysis().cssVariables.length }} CSS vars</span>
+        <span class="meta-pill">{{
+          i18n.plural('store.cssVarShort', store.analysis().cssVariables.length)
+        }}</span>
       }
       <span class="meta-tag">{{ store.analysis().sourceType.toUpperCase() }}</span>
       @if (store.screenshotBusy()) {
-        <span class="meta-pill">Capturing screenshot…</span>
+        <span class="meta-pill">{{ i18n.t('analyze.capturingScreenshot') }}</span>
       }
     </div>
 
-    <div class="view-toolbar" role="toolbar" aria-label="Analysis views and actions">
-      <div class="segmented" role="group" aria-label="Display mode">
+    <div class="view-toolbar" role="toolbar" [attr.aria-label]="i18n.t('analyze.toolbarAria')">
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('analyze.displayModeAria')">
         <button
           type="button"
           class="cc-btn"
           [attr.aria-pressed]="viewMode() === 'cards'"
           (click)="viewMode.set('cards')"
         >
-          Cards
+          {{ i18n.t('analyze.modeCards') }}
         </button>
         <button
           type="button"
@@ -108,7 +122,7 @@
           [attr.aria-pressed]="viewMode() === 'stripes'"
           (click)="viewMode.set('stripes')"
         >
-          Stripes
+          {{ i18n.t('analyze.modeStripes') }}
         </button>
         <button
           type="button"
@@ -116,7 +130,7 @@
           [attr.aria-pressed]="viewMode() === 'table'"
           (click)="viewMode.set('table')"
         >
-          Table
+          {{ i18n.t('analyze.modeTable') }}
         </button>
         <button
           type="button"
@@ -124,7 +138,7 @@
           [attr.aria-pressed]="viewMode() === 'vars'"
           (click)="viewMode.set('vars')"
         >
-          CSS Vars ({{ store.analysis().cssVariables.length }})
+          {{ i18n.t('analyze.modeVars', { count: store.analysis().cssVariables.length }) }}
         </button>
         <button
           type="button"
@@ -132,62 +146,66 @@
           [attr.aria-pressed]="viewMode() === 'code'"
           (click)="viewMode.set('code')"
         >
-          Code & Export
+          {{ i18n.t('analyze.modeCode') }}
         </button>
       </div>
 
       <span class="toolbar-sep" role="separator" aria-orientation="vertical"></span>
 
-      <div class="toolbar-handoff" role="group" aria-label="Send to studio tools">
+      <div class="toolbar-handoff" role="group" [attr.aria-label]="i18n.t('analyze.handoffAria')">
         @if (store.analysis().previewDataUrl || store.screenshotBusy()) {
           <button
             type="button"
             class="cc-btn"
-            title="Inspect screenshot / preview with draggable sample pins"
+            [title]="i18n.t('analyze.handoffPreviewTitle')"
             (click)="store.activeSection.set('image')"
           >
-            {{ store.analysis().sourceType === 'url' ? 'Screenshot' : 'Preview' }}
+            {{
+              store.analysis().sourceType === 'url'
+                ? i18n.t('analyze.handoffScreenshot')
+                : i18n.t('analyze.handoffPreview')
+            }}
           </button>
         }
         <button
           type="button"
           class="cc-btn"
-          title="Open top 5 in Color Wheel"
+          [title]="i18n.t('analyze.handoffWheelTitle')"
           (click)="onSendToWheel()"
         >
-          Wheel
+          {{ i18n.t('analyze.handoffWheel') }}
         </button>
         <button
           type="button"
           class="cc-btn"
-          title="Build Gradient from palette"
+          [title]="i18n.t('analyze.handoffGradientTitle')"
           (click)="onSendToGradient()"
         >
-          Gradient
+          {{ i18n.t('analyze.handoffGradient') }}
         </button>
         <button
           type="button"
           class="cc-btn"
-          title="Open Contrast Analyzer"
+          [title]="i18n.t('analyze.handoffContrastTitle')"
           (click)="onSendToContrast()"
         >
-          Contrast
+          {{ i18n.t('analyze.handoffContrast') }}
         </button>
         <button
           type="button"
           class="cc-btn"
-          title="Download PNG swatch card"
+          [title]="i18n.t('analyze.handoffPngTitle')"
           (click)="onDownloadPngSheet()"
         >
-          PNG
+          {{ i18n.t('analyze.handoffPng') }}
         </button>
         <button
           type="button"
           class="cc-btn"
-          title="Save to Explore library"
+          [title]="i18n.t('analyze.handoffSaveTitle')"
           (click)="onSavePalette()"
         >
-          Save
+          {{ i18n.t('analyze.handoffSave') }}
         </button>
       </div>
     </div>
@@ -195,32 +213,29 @@
 
   <!-- Filter / Sort / Dedupe + Multi-Selection Bar -->
   @if (viewMode() === 'cards' || viewMode() === 'stripes' || viewMode() === 'table') {
-    <section class="filter-bar" aria-label="Filter, sort, and select colors">
+    <section class="filter-bar" [attr.aria-label]="i18n.t('analyze.filterBarAria')">
       <input
         type="search"
         class="cc-input filter-input"
-        placeholder="Filter hex, oklch, tailwind, --variable, source…"
-        aria-label="Filter colors"
+        [placeholder]="i18n.t('analyze.filterPlaceholder')"
+        [attr.aria-label]="i18n.t('analyze.filterAria')"
         [value]="store.filterQuery()"
         (input)="onFilterInput($event)"
       />
 
       <label class="inline-control">
-        <span>Sort</span>
+        <span>{{ i18n.t('analyze.sortLabel') }}</span>
         <select class="cc-select" [value]="store.sortMode()" (change)="onSortChange($event)">
-          <option value="frequency">Dominance / Hits</option>
-          <option value="hue">Hue Spectrum</option>
-          <option value="lightness">Lightness (Dark → Light)</option>
-          <option value="chroma">Saturation / Chroma</option>
-          <option value="contrast">Contrast</option>
+          <option value="frequency">{{ i18n.t('analyze.sortFrequency') }}</option>
+          <option value="hue">{{ i18n.t('analyze.sortHue') }}</option>
+          <option value="lightness">{{ i18n.t('analyze.sortLightness') }}</option>
+          <option value="chroma">{{ i18n.t('analyze.sortChroma') }}</option>
+          <option value="contrast">{{ i18n.t('analyze.sortContrast') }}</option>
         </select>
       </label>
 
-      <label
-        class="inline-control merge-control"
-        title="Merge perceptually similar shades in OKLab"
-      >
-        <span>Merge ΔE</span>
+      <label class="inline-control merge-control" [title]="i18n.t('analyze.mergeTitle')">
+        <span>{{ i18n.t('analyze.mergeLabel') }}</span>
         <input
           type="range"
           min="0"
@@ -233,48 +248,50 @@
       </label>
 
       @if (viewMode() === 'cards' || viewMode() === 'stripes') {
-        <div class="selection-bar" role="group" aria-label="Tile selection">
+        <div class="selection-bar" role="group" [attr.aria-label]="i18n.t('analyze.selectionAria')">
           @if (store.selectedCount() > 0) {
-            <span class="selection-count cc-mono">{{ store.selectedCount() }} selected</span>
+            <span class="selection-count cc-mono">{{
+              i18n.t('analyze.selectedCount', { count: store.selectedCount() })
+            }}</span>
           }
           <button
             type="button"
             class="cc-btn"
-            title="Select all visible tiles (Cmd/Ctrl+A)"
+            [title]="i18n.t('analyze.selectAllTitle')"
             [disabled]="store.displayedColors().length === 0"
             (click)="onSelectAll()"
           >
-            Select All
+            {{ i18n.t('analyze.selectAll') }}
           </button>
           <button
             type="button"
             class="cc-btn"
-            title="Clear selection (Esc)"
+            [title]="i18n.t('analyze.deselectTitle')"
             [disabled]="store.selectedCount() === 0"
             (click)="onDeselectAll()"
           >
-            Deselect
+            {{ i18n.t('analyze.deselect') }}
           </button>
           <button
             type="button"
             class="cc-btn"
-            title="Invert selection (Cmd/Ctrl+Shift+I)"
+            [title]="i18n.t('analyze.invertTitle')"
             [disabled]="store.displayedColors().length === 0"
             (click)="onInvertSelection()"
           >
-            Invert
+            {{ i18n.t('analyze.invert') }}
           </button>
           <button
             type="button"
             class="cc-btn cc-btn-primary"
-            title="Copy selected tiles (or all) as rich HTML fragment for Gmail / Mail (Cmd/Ctrl+Shift+C)"
+            [title]="i18n.t('analyze.copyHtmlTitle')"
             [disabled]="store.displayedColors().length === 0"
             (click)="onCopyHtmlForGmail()"
           >
             @if (store.selectedCount() > 0) {
-              Copy HTML ({{ store.selectedCount() }})
+              {{ i18n.t('analyze.copyHtmlCount', { count: store.selectedCount() }) }}
             } @else {
-              Copy HTML
+              {{ i18n.t('analyze.copyHtml') }}
             }
           </button>
         </div>
@@ -288,10 +305,7 @@
       @case ('cards') {
         @if (store.displayedColors().length === 0) {
           <div class="empty-state">
-            <p>
-              No colors found. Drop a website URL, PDF, image, SVG, HTML, CSS, or Office document
-              anywhere.
-            </p>
+            <p>{{ i18n.t('analyze.emptyState') }}</p>
           </div>
         } @else {
           <div class="cards-grid" [class.has-selection]="store.selectedCount() > 0">
@@ -305,9 +319,9 @@
                   <button
                     type="button"
                     class="card-swatch cc-checker"
-                    [attr.aria-label]="'Select tile ' + c.hexAlpha"
+                    [attr.aria-label]="i18n.t('analyze.selectTileAria', { hex: c.hexAlpha })"
                     [attr.aria-pressed]="isTileSelected(c.id)"
-                    title="Click: select · Cmd/Ctrl+Click: toggle · Shift+Click: range · Double-click: copy HEX"
+                    [title]="i18n.t('analyze.swatchTitle')"
                     (click)="onSwatchClick(c, $event)"
                     (dblclick)="onSwatchDoubleClick(c)"
                   >
@@ -328,8 +342,8 @@
                     class="tile-check"
                     role="checkbox"
                     [attr.aria-checked]="isTileSelected(c.id)"
-                    [attr.aria-label]="'Toggle selection for ' + c.hexAlpha"
-                    title="Toggle selection (Shift+Click for range)"
+                    [attr.aria-label]="i18n.t('analyze.toggleTileAria', { hex: c.hexAlpha })"
+                    [title]="i18n.t('analyze.toggleTileTitle')"
                     (click)="onTileCheckboxClick(c, $event)"
                   >
                     @if (isTileSelected(c.id)) {
@@ -354,7 +368,7 @@
                   <button
                     type="button"
                     class="meta-line meta-hex cc-mono"
-                    title="Copy HEX"
+                    [title]="i18n.t('analyze.copyHexTitle')"
                     (click)="onCopyText(c.hexAlpha, 'HEX', $event)"
                   >
                     {{ c.hexAlpha }}
@@ -362,7 +376,7 @@
                   <button
                     type="button"
                     class="meta-line cc-mono"
-                    title="Copy RGB"
+                    [title]="i18n.t('analyze.copyRgbTitle')"
                     (click)="onCopyText(c.rgbString, 'RGB', $event)"
                   >
                     {{ c.rgbString }}
@@ -370,7 +384,7 @@
                   <button
                     type="button"
                     class="meta-line cc-mono"
-                    title="Copy OKLCH"
+                    [title]="i18n.t('analyze.copyOklchTitle')"
                     (click)="onCopyText(c.oklchString, 'OKLCH', $event)"
                   >
                     {{ c.oklchString }}
@@ -378,7 +392,7 @@
                   <button
                     type="button"
                     class="meta-line cc-mono"
-                    title="Copy HSLA"
+                    [title]="i18n.t('analyze.copyHslaTitle')"
                     (click)="onCopyText(c.hslString, 'HSLA', $event)"
                   >
                     {{ c.hslString }}
@@ -389,8 +403,14 @@
                       <button
                         type="button"
                         class="var-chip cc-mono"
-                        [title]="'Copy var(' + c.variables[0] + ')'"
-                        (click)="onCopyText('var(' + c.variables[0] + ')', 'CSS var', $event)"
+                        [title]="i18n.t('analyze.copyVarTitle', { name: c.variables[0] })"
+                        (click)="
+                          onCopyText(
+                            'var(' + c.variables[0] + ')',
+                            i18n.t('analyze.cssVarLabel'),
+                            $event
+                          )
+                        "
                       >
                         {{ c.variables[0] }}
                       </button>
@@ -398,7 +418,7 @@
                       <button
                         type="button"
                         class="tw-chip cc-mono"
-                        [title]="'Closest Tailwind: ' + c.tailwind.name"
+                        [title]="i18n.t('analyze.closestTailwindTitle', { name: c.tailwind.name })"
                         (click)="onCopyText(c.tailwind.name, 'Tailwind', $event)"
                       >
                         {{ c.tailwind.exact ? '' : '≈ ' }}{{ c.tailwind.name }}
@@ -407,7 +427,7 @@
                     <button
                       type="button"
                       class="card-action-btn"
-                      title="Inspect contrast"
+                      [title]="i18n.t('analyze.inspectContrastTitle')"
                       (click)="onSendToContrast(c)"
                     >
                       Aa
@@ -431,7 +451,7 @@
               [style.color]="c.bestTextColor"
               tabindex="0"
               role="button"
-              [attr.aria-label]="'Select stripe ' + c.hexAlpha"
+              [attr.aria-label]="i18n.t('analyze.selectStripeAria', { hex: c.hexAlpha })"
               [attr.aria-pressed]="isTileSelected(c.id)"
               (click)="onSwatchClick(c, $event)"
               (keydown.enter)="store.toggleColorTile(c.id)"
@@ -443,7 +463,7 @@
                   class="tile-check stripe-check"
                   role="checkbox"
                   [attr.aria-checked]="isTileSelected(c.id)"
-                  [attr.aria-label]="'Toggle selection for ' + c.hexAlpha"
+                  [attr.aria-label]="i18n.t('analyze.toggleTileAria', { hex: c.hexAlpha })"
                   (click)="onTileCheckboxClick(c, $event)"
                 >
                   @if (isTileSelected(c.id)) {
@@ -517,14 +537,12 @@
             <input
               type="search"
               class="cc-input filter-input"
-              placeholder="Filter CSS custom properties (--name, selector, value)…"
-              aria-label="Filter CSS custom properties"
+              [placeholder]="i18n.t('analyze.varFilterPlaceholder')"
+              [attr.aria-label]="i18n.t('analyze.varFilterAria')"
               [value]="varFilter()"
               (input)="onVarFilterInput($event)"
             />
-            <span class="hint-text"
-              >Click property name to copy var(--name) · Click swatch/HEX/OKLCH to copy value</span
-            >
+            <span class="hint-text">{{ i18n.t('analyze.varHint') }}</span>
           </div>
           <app-css-vars-table
             [variables]="filteredVariables()"
@@ -536,14 +554,18 @@
       @case ('code') {
         <div class="code-stage">
           <div class="export-bar">
-            <div class="segmented" role="group" aria-label="Export format">
+            <div
+              class="segmented"
+              role="group"
+              [attr.aria-label]="i18n.t('analyze.exportFormatAria')"
+            >
               <button
                 type="button"
                 class="cc-btn"
                 [attr.aria-pressed]="exportFormat() === 'css'"
                 (click)="exportFormat.set('css')"
               >
-                CSS :root
+                {{ i18n.t('analyze.formatCss') }}
               </button>
               <button
                 type="button"
@@ -551,7 +573,7 @@
                 [attr.aria-pressed]="exportFormat() === 'tailwind'"
                 (click)="exportFormat.set('tailwind')"
               >
-                Tailwind v4
+                {{ i18n.t('analyze.formatTailwind') }}
               </button>
               <button
                 type="button"
@@ -559,7 +581,7 @@
                 [attr.aria-pressed]="exportFormat() === 'scss'"
                 (click)="exportFormat.set('scss')"
               >
-                SCSS
+                {{ i18n.t('analyze.formatScss') }}
               </button>
               <button
                 type="button"
@@ -567,7 +589,7 @@
                 [attr.aria-pressed]="exportFormat() === 'tokens-json'"
                 (click)="exportFormat.set('tokens-json')"
               >
-                JSON Tokens
+                {{ i18n.t('analyze.formatJson') }}
               </button>
               <button
                 type="button"
@@ -575,7 +597,7 @@
                 [attr.aria-pressed]="exportFormat() === 'html'"
                 (click)="exportFormat.set('html')"
               >
-                HTML Sheet
+                {{ i18n.t('analyze.formatHtml') }}
               </button>
               <button
                 type="button"
@@ -583,7 +605,7 @@
                 [attr.aria-pressed]="exportFormat() === 'csv'"
                 (click)="exportFormat.set('csv')"
               >
-                CSV
+                {{ i18n.t('analyze.formatCsv') }}
               </button>
               <button
                 type="button"
@@ -591,32 +613,40 @@
                 [attr.aria-pressed]="exportFormat() === 'svg'"
                 (click)="exportFormat.set('svg')"
               >
-                SVG
+                {{ i18n.t('analyze.formatSvg') }}
               </button>
             </div>
 
             <div class="export-actions">
               <button type="button" class="cc-btn cc-btn-primary" (click)="onCopyExportCode()">
-                Copy Code
+                {{ i18n.t('analyze.copyCode') }}
               </button>
               <button
                 type="button"
                 class="cc-btn"
-                title="Copy rich HTML swatch tiles for Gmail / Mail"
+                [title]="i18n.t('analyze.copyHtmlGmailTitle')"
                 (click)="onCopyHtmlForGmail()"
               >
-                Copy HTML (Gmail)
+                {{ i18n.t('analyze.copyHtmlGmail') }}
               </button>
-              <button type="button" class="cc-btn" (click)="onSaveExportCode()">Save File</button>
-              <button type="button" class="cc-btn" (click)="onCopyPngSheet()">Copy PNG</button>
-              <button type="button" class="cc-btn" (click)="onDownloadPngSheet()">Save PNG</button>
-              <button type="button" class="cc-btn" (click)="onDownloadAse()">Export .ASE</button>
+              <button type="button" class="cc-btn" (click)="onSaveExportCode()">
+                {{ i18n.t('analyze.saveFile') }}
+              </button>
+              <button type="button" class="cc-btn" (click)="onCopyPngSheet()">
+                {{ i18n.t('analyze.copyPng') }}
+              </button>
+              <button type="button" class="cc-btn" (click)="onDownloadPngSheet()">
+                {{ i18n.t('analyze.savePng') }}
+              </button>
+              <button type="button" class="cc-btn" (click)="onDownloadAse()">
+                {{ i18n.t('analyze.exportAse') }}
+              </button>
             </div>
           </div>
 
           <div class="code-editor-container">
             <app-code-editor
-              label="Generated color tokens export"
+              [label]="i18n.t('analyze.exportEditorLabel')"
               [language]="exportBundle().language"
               [readonly]="true"
               [value]="exportBundle().code"
@@ -629,7 +659,7 @@
 
   <!-- Minimalist Selected Color Inspector Strip -->
   @if (store.selectedColor(); as sel) {
-    <footer class="inspector-bar" aria-label="Selected color details">
+    <footer class="inspector-bar" [attr.aria-label]="i18n.t('analyze.inspectorAria')">
       <span class="inspector-dot cc-swatch-surface" [style.background-color]="sel.rgbString"></span>
       <button type="button" class="insp-val cc-mono" (click)="onCopyText(sel.hexAlpha, 'HEX')">
         {{ sel.hexAlpha }}
@@ -641,11 +671,14 @@
         {{ sel.cmykString }}
       </button>
       <span class="insp-contrast cc-mono">
-        White {{ sel.contrastOnWhite }}:1 · Black {{ sel.contrastOnBlack }}:1
+        {{ i18n.t('analyze.contrastWhite') }} {{ sel.contrastOnWhite }}:1 ·
+        {{ i18n.t('analyze.contrastBlack') }} {{ sel.contrastOnBlack }}:1
       </span>
       <span class="insp-tw cc-mono">tw: {{ sel.tailwind.name }}</span>
       <div class="insp-spacer"></div>
-      <button type="button" class="cc-btn" (click)="onSendToContrast(sel)">Contrast Check</button>
+      <button type="button" class="cc-btn" (click)="onSendToContrast(sel)">
+        {{ i18n.t('analyze.contrastCheck') }}
+      </button>
     </footer>
   }
 </div>

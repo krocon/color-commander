@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -26,6 +28,7 @@ import {
   TableOptionsIf,
 } from '@guiexpert/table';
 import { CssVariableEntry } from '../../core/color/color.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const ROW_HEIGHT = 42;
 const px = (v: number) => new Size(v, 'px');
@@ -65,12 +68,14 @@ class VarCellRenderer implements CellRendererIf {
   selector: 'app-css-vars-table',
   imports: [TableSignalComponent],
   template: `
-    <guiexpert-table-signal
-      class="cc-table-host"
-      [tableModel]="table.model"
-      [tableOptions]="table.options"
-      [(tableApi)]="api"
-    />
+    @for (lang of [i18n.locale()]; track lang) {
+      <guiexpert-table-signal
+        class="cc-table-host"
+        [tableModel]="table().model"
+        [tableOptions]="table().options"
+        [(tableApi)]="api"
+      />
+    }
   `,
   styleUrl: './css-vars-table.css',
   encapsulation: ViewEncapsulation.None,
@@ -80,12 +85,14 @@ export class CssVarsTableComponent {
   readonly variables = input.required<readonly CssVariableEntry[]>();
   readonly copyRequested = output<{ value: string; label: string }>();
 
+  protected readonly i18n = inject(I18nService);
   protected readonly api = signal<TableApi | undefined>(undefined);
-  protected readonly table: { model: TableModelIf; options: TableOptionsIf };
+  protected readonly table = computed<{ model: TableModelIf; options: TableOptionsIf }>(() => {
+    this.i18n.locale();
+    return this.buildTable();
+  });
 
   constructor() {
-    this.table = this.buildTable();
-
     effect(() => {
       const api = this.api();
       const rows = this.variables();
@@ -121,7 +128,7 @@ export class CssVarsTableComponent {
     const columnDefs = [
       makeCol(
         'resolvedHex',
-        'Swatch',
+        this.i18n.t('table.colSwatch'),
         px(64),
         (cell, row, dom) => {
           const box = dom.createElement<HTMLSpanElement>('span');
@@ -134,20 +141,24 @@ export class CssVarsTableComponent {
       ),
       makeCol(
         'name',
-        'Custom Property',
+        this.i18n.t('table.colCustomProp'),
         px(240),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
           dom.addClass(span, 'cc-tbl-strong');
           dom.appendChild(span, dom.createText(row.name));
-          span.title = `Click to copy var(${row.name})`;
+          span.title = this.i18n.t('table.clickCopyVar', { name: row.name });
           dom.appendChild(cell, span);
         },
-        (row) => this.copyRequested.emit({ value: `var(${row.name})`, label: 'CSS var' }),
+        (row) =>
+          this.copyRequested.emit({
+            value: `var(${row.name})`,
+            label: this.i18n.t('analyze.cssVarLabel'),
+          }),
       ),
       makeCol(
         'resolvedHex',
-        'Resolved HEX',
+        this.i18n.t('table.colResolvedHex'),
         px(116),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
@@ -159,7 +170,7 @@ export class CssVarsTableComponent {
       ),
       makeCol(
         'oklchString',
-        'OKLCH',
+        this.i18n.t('table.colOklch'),
         px(206),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
@@ -171,7 +182,7 @@ export class CssVarsTableComponent {
       ),
       makeCol(
         'rawValue',
-        'Declared Value',
+        this.i18n.t('table.colDeclaredValue'),
         px(210),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
@@ -181,11 +192,14 @@ export class CssVarsTableComponent {
           dom.appendChild(cell, span);
         },
         (row) =>
-          this.copyRequested.emit({ value: `${row.name}: ${row.rawValue};`, label: 'Declaration' }),
+          this.copyRequested.emit({
+            value: `${row.name}: ${row.rawValue};`,
+            label: this.i18n.t('analyze.declarationLabel'),
+          }),
       ),
       makeCol(
         'selector',
-        'Selector / Context',
+        this.i18n.t('table.colSelectorContext'),
         new Size(1, 'weight'),
         (cell, row, dom) => {
           const span = dom.createElement<HTMLSpanElement>('span');
@@ -210,7 +224,7 @@ export class CssVarsTableComponent {
       headerSeparatorBorderVisible: true,
       getSelectionModel: () => new SelectionModel('none', 'single'),
       overlayOptions: {
-        noRowsText: 'No CSS custom properties found in this source.',
+        noRowsText: this.i18n.t('table.noVarRows'),
         loadingText: '…',
         loadingDelayInMs: 120,
       },

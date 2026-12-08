@@ -1,8 +1,10 @@
+#![forbid(unsafe_code)]
 //! Color Commander – Rust backend.
 //! Pure parsing & fetch modules live separately from `commands.rs` so they stay directly unit-testable.
 
 pub mod commands;
 pub mod file_io;
+pub mod i18n;
 pub mod screenshot;
 pub mod web_fetch;
 
@@ -59,6 +61,7 @@ pub fn run() {
         .plugin(url_drop_guard())
         .invoke_handler(tauri::generate_handler![
             commands::get_app_info,
+            commands::set_language,
             commands::fetch_website,
             commands::capture_website_screenshot,
             commands::pick_files,

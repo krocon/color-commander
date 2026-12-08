@@ -1,17 +1,29 @@
 <div class="wheel-layout">
   <!-- Left Minimalist Controls Panel (Adobe Color Wheel layout) -->
-  <aside class="wheel-sidebar" aria-label="Color wheel controls">
+  <aside class="wheel-sidebar" [attr.aria-label]="i18n.t('wheel.controlsAria')">
     <div class="sidebar-top">
-      <h1 class="studio-heading">Color Wheel</h1>
+      <h1 class="studio-heading">{{ i18n.t('wheel.heading') }}</h1>
       <div class="quick-actions">
-        <button type="button" class="cc-btn" [disabled]="!canUndo()" title="Undo" (click)="undo()">
-          Undo
+        <button
+          type="button"
+          class="cc-btn"
+          [disabled]="!canUndo()"
+          [title]="i18n.t('wheel.undo')"
+          (click)="undo()"
+        >
+          {{ i18n.t('wheel.undo') }}
         </button>
-        <button type="button" class="cc-btn" [disabled]="!canRedo()" title="Redo" (click)="redo()">
-          Redo
+        <button
+          type="button"
+          class="cc-btn"
+          [disabled]="!canRedo()"
+          [title]="i18n.t('wheel.redo')"
+          (click)="redo()"
+        >
+          {{ i18n.t('wheel.redo') }}
         </button>
         <button type="button" class="cc-btn cc-btn-primary" (click)="generateRandom()">
-          Random
+          {{ i18n.t('wheel.random') }}
         </button>
       </div>
     </div>
@@ -22,7 +34,7 @@
         class="wheel-canvas"
         width="248"
         height="248"
-        aria-label="Interactive color wheel"
+        [attr.aria-label]="i18n.t('wheel.canvasAria')"
         (pointerdown)="onWheelPointerDown($event)"
         (pointermove)="onWheelPointerMove($event)"
         (pointerup)="onWheelPointerUp($event)"
@@ -30,9 +42,9 @@
     </div>
 
     <div class="control-block">
-      <div class="block-label">Color Harmony</div>
-      <div class="harmony-grid" role="group" aria-label="Harmony rules">
-        @for (h of harmonies; track h.id) {
+      <div class="block-label">{{ i18n.t('wheel.harmonyLabel') }}</div>
+      <div class="harmony-grid" role="group" [attr.aria-label]="i18n.t('wheel.harmonyAria')">
+        @for (h of harmonies(); track h.id) {
           <button
             type="button"
             class="cc-btn harmony-btn"
@@ -48,7 +60,7 @@
     @if (activeSwatch(); as sw) {
       <div class="control-block">
         <div class="block-label">
-          <span>Active Swatch #{{ sw.index + 1 }}</span>
+          <span>{{ i18n.t('wheel.activeSwatch', { index: sw.index + 1 }) }}</span>
           <span class="cc-mono">{{ sw.info.oklchString }}</span>
         </div>
 
@@ -56,21 +68,21 @@
           <input
             type="color"
             class="native-picker"
-            [attr.aria-label]="'Pick color ' + (sw.index + 1)"
+            [attr.aria-label]="i18n.t('wheel.pickColorAria', { index: sw.index + 1 })"
             [value]="sw.info.hex"
             (input)="onHexInput(sw.index, $any($event.target).value)"
           />
           <input
             type="text"
             class="cc-input cc-mono hex-field"
-            aria-label="Active hex code"
+            [attr.aria-label]="i18n.t('wheel.activeHexAria')"
             [value]="sw.info.hex"
             (change)="onHexInput(sw.index, $any($event.target).value)"
           />
         </div>
 
         <label class="slider-row">
-          <span>Lightness (L)</span>
+          <span>{{ i18n.t('wheel.lightness') }}</span>
           <input
             type="range"
             min="0"
@@ -83,7 +95,7 @@
         </label>
 
         <label class="slider-row">
-          <span>Chroma (C)</span>
+          <span>{{ i18n.t('wheel.chroma') }}</span>
           <input
             type="range"
             min="0"
@@ -96,7 +108,7 @@
         </label>
 
         <label class="slider-row">
-          <span>Hue (H)</span>
+          <span>{{ i18n.t('wheel.hue') }}</span>
           <input
             type="range"
             min="0"
@@ -111,14 +123,14 @@
     }
 
     <div class="control-block">
-      <label class="block-label" for="cc-cvd-select">Color Blindness Preview</label>
+      <label class="block-label" for="cc-cvd-select">{{ i18n.t('wheel.cvdLabel') }}</label>
       <select
         id="cc-cvd-select"
         class="cc-select full-select"
         [value]="cvdMode()"
         (change)="onCvdChange($event)"
       >
-        @for (m of cvdModes; track m.id) {
+        @for (m of cvdModes(); track m.id) {
           <option [value]="m.id">{{ m.label }}</option>
         }
       </select>
@@ -126,7 +138,7 @@
   </aside>
 
   <!-- Right Dominant Full-Height Color Stripes (Image 2 aesthetic) -->
-  <section class="wheel-stage" aria-label="Generated color palette">
+  <section class="wheel-stage" [attr.aria-label]="i18n.t('wheel.paletteAria')">
     <div class="stripes-container">
       @for (sw of swatches(); track sw.index) {
         <div
@@ -136,7 +148,7 @@
           [style.color]="sw.simText"
           tabindex="0"
           role="button"
-          [attr.aria-label]="'Select swatch ' + sw.info.hex"
+          [attr.aria-label]="i18n.t('wheel.selectSwatchAria', { hex: sw.info.hex })"
           (click)="activeIndex.set(sw.index)"
           (keydown.enter)="activeIndex.set(sw.index)"
           (keydown.space)="activeIndex.set(sw.index)"
@@ -149,7 +161,7 @@
               [attr.aria-pressed]="sw.locked"
               (click)="$event.stopPropagation(); toggleLock(sw.index)"
             >
-              {{ sw.locked ? 'Locked' : 'Lock' }}
+              {{ sw.locked ? i18n.t('wheel.locked') : i18n.t('wheel.lock') }}
             </button>
             <button
               type="button"
@@ -157,13 +169,15 @@
               [style.color]="sw.simText"
               (click)="$event.stopPropagation(); setAsBase(sw.index)"
             >
-              {{ sw.index === 2 ? 'Base' : 'Set Base' }}
+              {{ sw.index === 2 ? i18n.t('wheel.base') : i18n.t('wheel.setBase') }}
             </button>
           </div>
 
           <div class="stripe-info">
             @if (cvdMode() !== 'none') {
-              <span class="cvd-tag cc-mono">Simulated ({{ sw.simHex.toUpperCase() }})</span>
+              <span class="cvd-tag cc-mono">{{
+                i18n.t('wheel.simulated', { hex: sw.simHex.toUpperCase() })
+              }}</span>
             }
             <button
               type="button"
@@ -204,18 +218,24 @@
       <input
         type="text"
         class="cc-input name-input"
-        aria-label="Palette name"
-        placeholder="Palette name…"
+        [attr.aria-label]="i18n.t('wheel.paletteNameAria')"
+        [placeholder]="i18n.t('wheel.paletteNamePlaceholder')"
         [value]="store.workingPaletteName()"
         (input)="store.workingPaletteName.set($any($event.target).value)"
       />
 
       <div class="footer-actions">
-        <button type="button" class="cc-btn" (click)="onSendToContrast()">Contrast</button>
-        <button type="button" class="cc-btn" (click)="onSendToGradient()">Gradient</button>
-        <button type="button" class="cc-btn" (click)="onOpenInAnalyze()">Inspect / Export</button>
+        <button type="button" class="cc-btn" (click)="onSendToContrast()">
+          {{ i18n.t('analyze.handoffContrast') }}
+        </button>
+        <button type="button" class="cc-btn" (click)="onSendToGradient()">
+          {{ i18n.t('analyze.handoffGradient') }}
+        </button>
+        <button type="button" class="cc-btn" (click)="onOpenInAnalyze()">
+          {{ i18n.t('wheel.inspectExport') }}
+        </button>
         <button type="button" class="cc-btn cc-btn-primary" (click)="onSavePalette()">
-          Save Palette
+          {{ i18n.t('wheel.savePalette') }}
         </button>
       </div>
     </footer>

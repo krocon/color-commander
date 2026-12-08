@@ -131,6 +131,12 @@
   gap: 8px;
 }
 
+.lang-select {
+  height: 28px;
+  padding: 0 22px 0 8px;
+  font-size: 12px;
+}
+
 .palette-pill {
   display: inline-flex;
   align-items: center;

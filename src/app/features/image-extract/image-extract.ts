@@ -24,6 +24,7 @@ import {
   locateColorPinsOnImage,
   samplePixelAt,
 } from '../../core/extract/image-extractor';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { PaletteStore } from '../../core/state/palette.store';
 
@@ -36,22 +37,29 @@ import { PaletteStore } from '../../core/state/palette.store';
 export class ImageExtractComponent implements AfterViewInit {
   protected readonly store = inject(PaletteStore);
   protected readonly platform = inject(PlatformService);
+  protected readonly i18n = inject(I18nService);
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('imageStage');
 
-  protected readonly moods: readonly { id: ImageMood; label: string }[] = [
-    { id: 'analyzed', label: 'Analyzed' },
-    { id: 'colorful', label: 'Colorful' },
-    { id: 'bright', label: 'Bright' },
-    { id: 'muted', label: 'Muted' },
-    { id: 'deep', label: 'Deep' },
-    { id: 'dark', label: 'Dark' },
-    { id: 'dominant', label: 'Dominant' },
-  ];
+  protected readonly moods = computed<readonly { id: ImageMood; label: string }[]>(() => [
+    { id: 'analyzed', label: this.i18n.t('image.mood.analyzed') },
+    { id: 'colorful', label: this.i18n.t('image.mood.colorful') },
+    { id: 'bright', label: this.i18n.t('image.mood.bright') },
+    { id: 'muted', label: this.i18n.t('image.mood.muted') },
+    { id: 'deep', label: this.i18n.t('image.mood.deep') },
+    { id: 'dark', label: this.i18n.t('image.mood.dark') },
+    { id: 'dominant', label: this.i18n.t('image.mood.dominant') },
+  ]);
 
   protected readonly mood = signal<ImageMood>('colorful');
   protected readonly pins = signal<readonly SampledPin[]>([]);
   protected readonly imageSrc = signal<string>('');
-  protected readonly imageName = signal<string>('Bauhaus Composition');
+  private readonly customImageName = signal<string>('');
+  protected readonly imageName = computed<string>(() => {
+    if (this.store.studioImageSource() === 'sample') {
+      return this.i18n.t('image.bauhausName');
+    }
+    return this.customImageName() || this.store.studioImageName();
+  });
 
   private pixelData: Uint8ClampedArray | null = null;
   private pixelW = 0;
@@ -63,15 +71,15 @@ export class ImageExtractComponent implements AfterViewInit {
       case 'url':
         return this.store.screenshotEngine()
           ? `URL · ${this.store.screenshotEngine()}`
-          : 'URL SCREENSHOT';
+          : this.i18n.t('image.badgeUrlScreenshot');
       case 'pdf':
-        return 'PDF PAGE 1';
+        return this.i18n.t('image.badgePdfPage');
       case 'svg':
-        return 'SVG';
+        return this.i18n.t('image.badgeSvg');
       case 'image':
-        return 'IMAGE';
+        return this.i18n.t('image.badgeImage');
       default:
-        return 'SAMPLE';
+        return this.i18n.t('image.badgeSample');
     }
   });
 
@@ -93,7 +101,7 @@ export class ImageExtractComponent implements AfterViewInit {
       const externalName = this.store.studioImageName();
       const source = this.store.studioImageSource();
       if (external && external !== untracked(() => this.imageSrc())) {
-        this.imageName.set(externalName);
+        this.customImageName.set(externalName);
         // When arriving from an analyzed URL/PDF/SVG, default to matching the Page 1 analyzed colors on the visual preview
         if (
           (source === 'url' || source === 'pdf' || source === 'svg') &&
@@ -109,7 +117,7 @@ export class ImageExtractComponent implements AfterViewInit {
   ngAfterViewInit(): void {
     const existing = this.store.studioImageDataUrl();
     if (existing) {
-      this.imageName.set(this.store.studioImageName());
+      this.customImageName.set(this.store.studioImageName());
       const src = this.store.studioImageSource();
       if ((src === 'url' || src === 'pdf' || src === 'svg') && this.analyzedTopHexes().length > 0) {
         this.mood.set('analyzed');
@@ -118,7 +126,7 @@ export class ImageExtractComponent implements AfterViewInit {
     } else if (!this.store.screenshotBusy()) {
       const sample = this.createBuiltInArtwork();
       this.store.studioImageDataUrl.set(sample);
-      this.store.studioImageName.set('Bauhaus Composition');
+      this.store.studioImageName.set(this.i18n.t('image.bauhausName'));
       this.store.studioImageSource.set('sample');
       void this.loadFromDataUrl(sample);
     }
@@ -134,7 +142,7 @@ export class ImageExtractComponent implements AfterViewInit {
     this.store.studioImageName.set(f.name);
     this.store.studioImageSource.set('image');
     this.store.studioImageUrl.set(null);
-    this.imageName.set(f.name);
+    this.customImageName.set(f.name);
     if (this.mood() === 'analyzed') {
       this.mood.set('colorful');
     }
@@ -217,7 +225,7 @@ export class ImageExtractComponent implements AfterViewInit {
       this.pixelH = height;
       this.recomputeMoodPins();
     } catch {
-      this.store.notify('Could not decode image');
+      this.store.notify(this.i18n.t('image.decodeFailed'));
     }
   }
 

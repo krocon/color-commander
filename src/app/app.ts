@@ -16,6 +16,8 @@ import {
   extractUrlFromShortcutFile,
   isUrlShortcutFileName,
 } from './core/extract/drop-url';
+import { I18nService } from './core/i18n/i18n.service';
+import { isLanguageSetting } from './core/i18n/i18n.types';
 import { PlatformService } from './core/platform/platform.service';
 import { AppSection, PaletteStore } from './core/state/palette.store';
 import { ThemeService } from './core/theme/theme.service';
@@ -49,24 +51,25 @@ export class App {
   protected readonly store = inject(PaletteStore);
   protected readonly theme = inject(ThemeService);
   protected readonly platform = inject(PlatformService);
+  protected readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly dragKind = signal<DropDragKind | null>(null);
   protected readonly draggingOver = computed(() => this.dragKind() !== null);
   protected readonly dropOverlayTitle = computed(() => {
     const kind = this.dragKind();
-    if (kind === 'url' || kind === 'text') return 'Drop URL to Analyze Website';
-    if (kind === 'mixed') return 'Drop URL or File to Analyze Colors';
-    return 'Drop to Analyze Colors';
+    if (kind === 'url' || kind === 'text') return this.i18n.t('app.dropUrlTitle');
+    if (kind === 'mixed') return this.i18n.t('app.dropMixedTitle');
+    return this.i18n.t('app.dropFileTitle');
   });
   protected readonly dropOverlaySubtitle = computed(() => {
     const kind = this.dragKind();
     if (kind === 'url' || kind === 'text') {
       return this.platform.isDesktop
-        ? 'Fetches HTML, stylesheets, CSS variables & live screenshot'
-        : 'Fetches website HTML & stylesheets';
+        ? this.i18n.t('app.dropUrlSubDesktop')
+        : this.i18n.t('app.dropUrlSubWeb');
     }
-    return 'Website URL · PDF · PNG · JPG · WebP · SVG · HTML · CSS · SCSS · JSON · DOCX · PPTX · ASE';
+    return this.i18n.t('app.dropFileSub');
   });
 
   private dragDepth = 0;
@@ -74,14 +77,14 @@ export class App {
   private lastDroppedUrl = '';
   private lastDroppedAt = 0;
 
-  protected readonly navTabs: readonly NavTab[] = [
-    { id: 'analyze', label: 'Analyze' },
-    { id: 'wheel', label: 'Color Wheel' },
-    { id: 'image', label: 'Image' },
-    { id: 'gradient', label: 'Gradient' },
-    { id: 'contrast', label: 'Contrast' },
-    { id: 'explore', label: 'Explore' },
-  ];
+  protected readonly navTabs = computed<readonly NavTab[]>(() => [
+    { id: 'analyze', label: this.i18n.t('app.nav.analyze') },
+    { id: 'wheel', label: this.i18n.t('app.nav.wheel') },
+    { id: 'image', label: this.i18n.t('app.nav.image') },
+    { id: 'gradient', label: this.i18n.t('app.nav.gradient') },
+    { id: 'contrast', label: this.i18n.t('app.nav.contrast') },
+    { id: 'explore', label: this.i18n.t('app.nav.explore') },
+  ]);
 
   constructor() {
     let destroyed = false;
@@ -111,6 +114,13 @@ export class App {
 
   protected toggleTheme(): void {
     this.theme.toggle();
+  }
+
+  protected onLanguageChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (isLanguageSetting(value)) {
+      this.i18n.setLanguage(value);
+    }
   }
 
   protected onEyedropper(): void {
@@ -239,7 +249,7 @@ export class App {
       return;
     }
 
-    this.store.notify('Drop a website URL (http/https) or supported file to analyze');
+    this.store.notify(this.i18n.t('app.dropFallbackToast'));
   }
 
   private analyzeDroppedUrl(url: string): void {

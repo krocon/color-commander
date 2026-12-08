@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { ThemeService } from '../../core/theme/theme.service';
 
 export const EDITOR_URL = '/editlicious/editlicious-editor.js';
@@ -41,6 +42,7 @@ interface EditorElement extends HTMLElement {
         class="editor"
         scheme="none"
         [attr.color-scheme]="theme.resolved()"
+        [attr.ui-language]="i18n.locale()"
         line-numbers="absolute"
         word-wrap
         color-swatches
@@ -72,6 +74,7 @@ export class CodeEditorComponent {
   readonly valueChange = output<string>();
 
   protected readonly theme = inject(ThemeService);
+  protected readonly i18n = inject(I18nService);
   protected readonly ready = signal(false);
 
   private readonly editor = viewChild<ElementRef<EditorElement>>('editor');

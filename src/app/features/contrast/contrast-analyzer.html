@@ -1,15 +1,15 @@
 <div class="contrast-layout">
   <header class="contrast-header">
-    <h1 class="studio-heading">Contrast Analyzer (WCAG 2.1 & APCA)</h1>
-    <div class="quick-palette" aria-label="Quick pick from palette">
-      <span class="quick-label">Palette (Click: Text · Shift: BG)</span>
+    <h1 class="studio-heading">{{ i18n.t('contrast.heading') }}</h1>
+    <div class="quick-palette" [attr.aria-label]="i18n.t('contrast.quickPaletteAria')">
+      <span class="quick-label">{{ i18n.t('contrast.quickLabel') }}</span>
       @for (hex of matrixColors(); track hex) {
         <button
           type="button"
           class="quick-dot cc-swatch-surface"
           [style.background-color]="hex"
-          [title]="hex + ' (Click: Text, Shift+Click: Background)'"
-          [attr.aria-label]="'Use ' + hex"
+          [title]="i18n.t('contrast.quickDotTitle', { hex })"
+          [attr.aria-label]="i18n.t('contrast.useHexAria', { hex })"
           (click)="pickQuickSwatch(hex, $event)"
         ></button>
       }
@@ -21,30 +21,34 @@
     <div class="controls-col">
       <div class="color-box">
         <div class="box-head">
-          <span class="box-label">Text / Foreground</span>
+          <span class="box-label">{{ i18n.t('contrast.textForeground') }}</span>
           <span class="cc-mono muted-val">{{ fgInfo().oklchString }}</span>
         </div>
         <div class="picker-row">
           <input
             type="color"
             class="picker-input"
-            aria-label="Text color picker"
+            [attr.aria-label]="i18n.t('contrast.textPickerAria')"
             [value]="fgInfo().hex"
             (input)="onFgChange($any($event.target).value)"
           />
           <input
             type="text"
             class="cc-input cc-mono hex-input"
-            aria-label="Text hex color"
+            [attr.aria-label]="i18n.t('contrast.textHexAria')"
             [value]="fgInfo().hex"
             (change)="onFgChange($any($event.target).value)"
           />
-          <button type="button" class="cc-btn" (click)="store.copyValue(fgInfo().hex, 'Text HEX')">
-            Copy
+          <button
+            type="button"
+            class="cc-btn"
+            (click)="store.copyValue(fgInfo().hex, i18n.t('contrast.textHexCopyLabel'))"
+          >
+            {{ i18n.t('contrast.copy') }}
           </button>
         </div>
         <label class="l-slider">
-          <span>Lightness</span>
+          <span>{{ i18n.t('contrast.lightness') }}</span>
           <input
             type="range"
             min="0"
@@ -57,35 +61,41 @@
       </div>
 
       <div class="swap-row">
-        <button type="button" class="cc-btn" (click)="swap()">⇅ Swap Text & Background</button>
+        <button type="button" class="cc-btn" (click)="swap()">
+          {{ i18n.t('contrast.swap') }}
+        </button>
       </div>
 
       <div class="color-box">
         <div class="box-head">
-          <span class="box-label">Background</span>
+          <span class="box-label">{{ i18n.t('contrast.background') }}</span>
           <span class="cc-mono muted-val">{{ bgInfo().oklchString }}</span>
         </div>
         <div class="picker-row">
           <input
             type="color"
             class="picker-input"
-            aria-label="Background color picker"
+            [attr.aria-label]="i18n.t('contrast.bgPickerAria')"
             [value]="bgInfo().hex"
             (input)="onBgChange($any($event.target).value)"
           />
           <input
             type="text"
             class="cc-input cc-mono hex-input"
-            aria-label="Background hex color"
+            [attr.aria-label]="i18n.t('contrast.bgHexAria')"
             [value]="bgInfo().hex"
             (change)="onBgChange($any($event.target).value)"
           />
-          <button type="button" class="cc-btn" (click)="store.copyValue(bgInfo().hex, 'BG HEX')">
-            Copy
+          <button
+            type="button"
+            class="cc-btn"
+            (click)="store.copyValue(bgInfo().hex, i18n.t('contrast.bgHexCopyLabel'))"
+          >
+            {{ i18n.t('contrast.copy') }}
           </button>
         </div>
         <label class="l-slider">
-          <span>Lightness</span>
+          <span>{{ i18n.t('contrast.lightness') }}</span>
           <input
             type="range"
             min="0"
@@ -100,13 +110,14 @@
       <!-- Smart Auto-Fix Suggestions -->
       @if (!evaluation().aaaNormal) {
         <div class="fix-panel">
-          <div class="box-label">Accessible Auto-Fix Suggestions</div>
+          <div class="box-label">{{ i18n.t('contrast.autoFixHeading') }}</div>
           <div class="fix-list">
             @if (!evaluation().aaNormal && fgFixAa(); as fix) {
               <button type="button" class="fix-btn" (click)="store.contrastFg.set(fix)">
                 <span class="fix-dot cc-swatch-surface" [style.background-color]="fix"></span>
                 <span
-                  >Text → <strong class="cc-mono">{{ fix }}</strong> (AA 4.5:1)</span
+                  >{{ i18n.t('contrast.fixText') }} → <strong class="cc-mono">{{ fix }}</strong> (AA
+                  4.5:1)</span
                 >
               </button>
             }
@@ -114,7 +125,8 @@
               <button type="button" class="fix-btn" (click)="store.contrastFg.set(fix)">
                 <span class="fix-dot cc-swatch-surface" [style.background-color]="fix"></span>
                 <span
-                  >Text → <strong class="cc-mono">{{ fix }}</strong> (AAA 7:1)</span
+                  >{{ i18n.t('contrast.fixText') }} →
+                  <strong class="cc-mono">{{ fix }}</strong> (AAA 7:1)</span
                 >
               </button>
             }
@@ -122,7 +134,8 @@
               <button type="button" class="fix-btn" (click)="store.contrastBg.set(fix)">
                 <span class="fix-dot cc-swatch-surface" [style.background-color]="fix"></span>
                 <span
-                  >BG → <strong class="cc-mono">{{ fix }}</strong> (AA 4.5:1)</span
+                  >{{ i18n.t('contrast.fixBg') }} → <strong class="cc-mono">{{ fix }}</strong> (AA
+                  4.5:1)</span
                 >
               </button>
             }
@@ -141,24 +154,23 @@
         <div class="ratio-hero">
           <div class="ratio-num cc-mono">{{ evaluation().ratio.toFixed(2) }} : 1</div>
           <div class="ratio-sub cc-mono">
-            WCAG {{ evaluation().grade }} · APCA Lc {{ evaluation().apcaLc }}
+            WCAG {{ formatGrade(evaluation().grade) }} · APCA Lc {{ evaluation().apcaLc }}
           </div>
         </div>
 
         <div class="type-samples">
-          <h2 class="sample-large">Large Display Heading — 24px Bold</h2>
-          <p class="sample-body">
-            Normal body copy at 16px demonstrates real-world readability for web interfaces, design
-            systems, and editorial layouts. Good contrast keeps typography effortless.
-          </p>
+          <h2 class="sample-large">{{ i18n.t('contrast.sampleHeading') }}</h2>
+          <p class="sample-body">{{ i18n.t('contrast.sampleBody') }}</p>
           <div class="sample-ui">
-            <span class="sample-outline-btn" [style.border-color]="fgInfo().hex">UI Button</span>
+            <span class="sample-outline-btn" [style.border-color]="fgInfo().hex">{{
+              i18n.t('contrast.sampleUiButton')
+            }}</span>
             <span
               class="sample-solid-btn"
               [style.background-color]="fgInfo().hex"
               [style.color]="bgInfo().hex"
             >
-              Inverted Action
+              {{ i18n.t('contrast.sampleInvertedAction') }}
             </span>
           </div>
         </div>
@@ -166,54 +178,54 @@
 
       <div class="score-cards">
         <div class="score-card">
-          <span class="score-title">Normal Text (4.5:1)</span>
+          <span class="score-title">{{ i18n.t('contrast.normalText') }}</span>
           <div class="score-badges">
             <span
               class="cc-badge"
               [class.cc-badge-ok]="evaluation().aaNormal"
               [class.cc-badge-fail]="!evaluation().aaNormal"
             >
-              AA {{ evaluation().aaNormal ? 'PASS' : 'FAIL' }}
+              AA {{ evaluation().aaNormal ? i18n.t('contrast.pass') : i18n.t('contrast.fail') }}
             </span>
             <span
               class="cc-badge"
               [class.cc-badge-ok]="evaluation().aaaNormal"
               [class.cc-badge-fail]="!evaluation().aaaNormal"
             >
-              AAA {{ evaluation().aaaNormal ? 'PASS' : 'FAIL' }}
+              AAA {{ evaluation().aaaNormal ? i18n.t('contrast.pass') : i18n.t('contrast.fail') }}
             </span>
           </div>
         </div>
 
         <div class="score-card">
-          <span class="score-title">Large Text (3.0:1)</span>
+          <span class="score-title">{{ i18n.t('contrast.largeText') }}</span>
           <div class="score-badges">
             <span
               class="cc-badge"
               [class.cc-badge-ok]="evaluation().aaLarge"
               [class.cc-badge-fail]="!evaluation().aaLarge"
             >
-              AA {{ evaluation().aaLarge ? 'PASS' : 'FAIL' }}
+              AA {{ evaluation().aaLarge ? i18n.t('contrast.pass') : i18n.t('contrast.fail') }}
             </span>
             <span
               class="cc-badge"
               [class.cc-badge-ok]="evaluation().aaaLarge"
               [class.cc-badge-fail]="!evaluation().aaaLarge"
             >
-              AAA {{ evaluation().aaaLarge ? 'PASS' : 'FAIL' }}
+              AAA {{ evaluation().aaaLarge ? i18n.t('contrast.pass') : i18n.t('contrast.fail') }}
             </span>
           </div>
         </div>
 
         <div class="score-card">
-          <span class="score-title">UI & Icons (3.0:1)</span>
+          <span class="score-title">{{ i18n.t('contrast.uiIcons') }}</span>
           <div class="score-badges">
             <span
               class="cc-badge"
               [class.cc-badge-ok]="evaluation().uiComponents"
               [class.cc-badge-fail]="!evaluation().uiComponents"
             >
-              {{ evaluation().uiComponents ? 'PASS' : 'FAIL' }}
+              {{ evaluation().uiComponents ? i18n.t('contrast.pass') : i18n.t('contrast.fail') }}
             </span>
           </div>
         </div>
@@ -222,13 +234,13 @@
   </section>
 
   <!-- Full Palette Contrast Matrix -->
-  <section class="matrix-section" aria-label="Palette contrast matrix">
-    <h2 class="matrix-heading">Palette Contrast Matrix (Click any pair to inspect)</h2>
+  <section class="matrix-section" [attr.aria-label]="i18n.t('contrast.matrixAria')">
+    <h2 class="matrix-heading">{{ i18n.t('contrast.matrixHeading') }}</h2>
     <div class="matrix-scroll">
       <table class="contrast-matrix">
         <thead>
           <tr>
-            <th scope="col" class="cc-mono">BG \ FG</th>
+            <th scope="col" class="cc-mono">{{ i18n.t('contrast.matrixCorner') }}</th>
             @for (colHex of matrixColors(); track colHex) {
               <th scope="col">
                 <span class="th-chip">
@@ -263,14 +275,12 @@
                       [style.background-color]="cell.bgHex"
                       [style.color]="cell.fgHex"
                       [title]="
-                        cell.fgHex +
-                        ' on ' +
-                        cell.bgHex +
-                        ': ' +
-                        cell.ratio.toFixed(2) +
-                        ':1 (' +
-                        cell.grade +
-                        ')'
+                        i18n.t('contrast.matrixCellTitle', {
+                          fg: cell.fgHex,
+                          bg: cell.bgHex,
+                          ratio: cell.ratio.toFixed(2),
+                          grade: formatGrade(cell.grade),
+                        })
                       "
                       (click)="selectPair(cell.fgHex, cell.bgHex)"
                     >

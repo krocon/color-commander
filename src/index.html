@@ -9,6 +9,10 @@
         if (saved === 'light' || saved === 'dark') {
           document.querySelector('meta[name="color-scheme"]').content = saved;
         }
+        var savedLang = localStorage.getItem('color-commander-language');
+        if (/^(de|en|fr|es|pl|ru)$/.test(savedLang || '')) {
+          document.documentElement.lang = savedLang;
+        }
       } catch (e) {}
     </script>
     <title>Color Commander</title>

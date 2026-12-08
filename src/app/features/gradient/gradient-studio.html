@@ -1,15 +1,15 @@
 <div class="gradient-layout">
   <header class="grad-toolbar">
     <div class="toolbar-left">
-      <h1 class="studio-heading">Gradient Studio</h1>
-      <div class="segmented" role="group" aria-label="Gradient type">
+      <h1 class="studio-heading">{{ i18n.t('gradient.heading') }}</h1>
+      <div class="segmented" role="group" [attr.aria-label]="i18n.t('gradient.typeAria')">
         <button
           type="button"
           class="cc-btn"
           [attr.aria-pressed]="kind() === 'linear'"
           (click)="kind.set('linear')"
         >
-          Linear
+          {{ i18n.t('gradient.linear') }}
         </button>
         <button
           type="button"
@@ -17,7 +17,7 @@
           [attr.aria-pressed]="kind() === 'radial'"
           (click)="kind.set('radial')"
         >
-          Radial
+          {{ i18n.t('gradient.radial') }}
         </button>
         <button
           type="button"
@@ -25,13 +25,13 @@
           [attr.aria-pressed]="kind() === 'conic'"
           (click)="kind.set('conic')"
         >
-          Conic
+          {{ i18n.t('gradient.conic') }}
         </button>
       </div>
 
       @if (kind() !== 'radial') {
         <label class="angle-ctrl">
-          <span>Angle</span>
+          <span>{{ i18n.t('gradient.angle') }}</span>
           <input
             type="range"
             min="0"
@@ -44,32 +44,38 @@
       }
 
       <label class="space-ctrl">
-        <span>Interpolation</span>
+        <span>{{ i18n.t('gradient.interpolation') }}</span>
         <select
           class="cc-select"
           [value]="colorSpace()"
           (change)="colorSpace.set($any($event.target).value)"
         >
-          <option value="oklch">OKLCH (Smooth)</option>
-          <option value="oklch longer hue">OKLCH (Longer Hue)</option>
-          <option value="oklab">OKLab</option>
-          <option value="srgb">sRGB</option>
-          <option value="hsl">HSL</option>
+          <option value="oklch">{{ i18n.t('gradient.spaceOklchSmooth') }}</option>
+          <option value="oklch longer hue">{{ i18n.t('gradient.spaceOklchLonger') }}</option>
+          <option value="oklab">{{ i18n.t('gradient.spaceOklab') }}</option>
+          <option value="srgb">{{ i18n.t('gradient.spaceSrgb') }}</option>
+          <option value="hsl">{{ i18n.t('gradient.spaceHsl') }}</option>
         </select>
       </label>
     </div>
 
     <div class="toolbar-right">
-      <button type="button" class="cc-btn" (click)="useWorkingPalette()">From Palette</button>
-      <button type="button" class="cc-btn" (click)="reverseStops()">Reverse</button>
-      <button type="button" class="cc-btn" (click)="randomize()">Random</button>
+      <button type="button" class="cc-btn" (click)="useWorkingPalette()">
+        {{ i18n.t('gradient.fromPalette') }}
+      </button>
+      <button type="button" class="cc-btn" (click)="reverseStops()">
+        {{ i18n.t('gradient.reverse') }}
+      </button>
+      <button type="button" class="cc-btn" (click)="randomize()">
+        {{ i18n.t('wheel.random') }}
+      </button>
       <button
         type="button"
         class="cc-btn"
         [attr.aria-pressed]="showImageSampler()"
         (click)="toggleImageSampler()"
       >
-        Extract from Image
+        {{ i18n.t('gradient.extractFromImage') }}
       </button>
     </div>
   </header>
@@ -79,32 +85,41 @@
     <div
       class="gradient-hero cc-swatch-surface"
       [style.background]="cssGradientValue()"
-      aria-label="Live gradient preview"
+      [attr.aria-label]="i18n.t('gradient.previewAria')"
     >
       <div class="hero-actions">
         <button
           type="button"
           class="hero-btn"
-          (click)="store.copyValue(cssGradientValue(), 'CSS Gradient')"
+          (click)="store.copyValue(cssGradientValue(), i18n.t('gradient.cssLabel'))"
         >
-          Copy CSS
+          {{ i18n.t('gradient.copyCss') }}
         </button>
-        <button type="button" class="hero-btn" (click)="savePng()">Save PNG</button>
-        <button type="button" class="hero-btn" (click)="saveSvg()">Save SVG</button>
+        <button type="button" class="hero-btn" (click)="savePng()">
+          {{ i18n.t('analyze.savePng') }}
+        </button>
+        <button type="button" class="hero-btn" (click)="saveSvg()">
+          {{ i18n.t('gradient.saveSvg') }}
+        </button>
       </div>
     </div>
 
     @if (showImageSampler()) {
       <div class="image-sampler-panel">
         <div class="sampler-header">
-          <span>Drag stops on image</span>
+          <span>{{ i18n.t('gradient.dragStopsOnImage') }}</span>
           <button type="button" class="cc-btn" (click)="pickImageForGradient()">
-            Choose Image…
+            {{ i18n.t('gradient.chooseImage') }}
           </button>
         </div>
         @if (store.studioImageDataUrl(); as imgUrl) {
           <div #gradImageStage class="sampler-stage">
-            <img [src]="imgUrl" alt="Gradient source" class="sampler-img" draggable="false" />
+            <img
+              [src]="imgUrl"
+              [alt]="i18n.t('gradient.sourceAlt')"
+              class="sampler-img"
+              draggable="false"
+            />
             <svg
               class="pin-overlay"
               viewBox="0 0 100 100"
@@ -126,7 +141,7 @@
                 [style.left.%]="pin.x * 100"
                 [style.top.%]="pin.y * 100"
                 [style.background-color]="stopHexById(pin.stopId)"
-                [attr.aria-label]="'Gradient image stop ' + (idx + 1)"
+                [attr.aria-label]="i18n.t('gradient.imageStopAria', { index: idx + 1 })"
                 (pointerdown)="onPinDown(pin.stopId, $event)"
                 (pointermove)="onPinMove($event)"
                 (pointerup)="onPinUp($event)"
@@ -138,7 +153,7 @@
         } @else {
           <div class="sampler-empty">
             <button type="button" class="cc-btn cc-btn-primary" (click)="pickImageForGradient()">
-              Load an Image to Extract Gradient
+              {{ i18n.t('gradient.loadImageEmpty') }}
             </button>
           </div>
         }
@@ -150,14 +165,16 @@
   <section class="bottom-grid">
     <div class="stops-panel">
       <div class="panel-head">
-        <span class="panel-label">Color Stops ({{ store.gradientStops().length }})</span>
+        <span class="panel-label">{{
+          i18n.t('gradient.colorStops', { count: store.gradientStops().length })
+        }}</span>
         <button
           type="button"
           class="cc-btn"
           [disabled]="store.gradientStops().length >= 6"
           (click)="addStop()"
         >
-          + Add Stop
+          {{ i18n.t('gradient.addStop') }}
         </button>
       </div>
 
@@ -167,14 +184,14 @@
             <input
               type="color"
               class="stop-picker"
-              [attr.aria-label]="'Stop ' + (idx + 1) + ' color'"
+              [attr.aria-label]="i18n.t('gradient.stopColorAria', { index: idx + 1 })"
               [value]="stop.hex"
               (input)="onStopColorChange(stop.id, $any($event.target).value)"
             />
             <input
               type="text"
               class="cc-input cc-mono stop-hex"
-              [attr.aria-label]="'Stop ' + (idx + 1) + ' hex'"
+              [attr.aria-label]="i18n.t('gradient.stopHexAria', { index: idx + 1 })"
               [value]="stop.hex"
               (change)="onStopColorChange(stop.id, $any($event.target).value)"
             />
@@ -183,7 +200,7 @@
               min="0"
               max="100"
               class="stop-pos-slider"
-              [attr.aria-label]="'Stop ' + (idx + 1) + ' position'"
+              [attr.aria-label]="i18n.t('gradient.stopPosAria', { index: idx + 1 })"
               [value]="stop.position"
               (input)="onStopPosChange(stop.id, $any($event.target).value)"
             />
@@ -192,8 +209,8 @@
               type="button"
               class="cc-btn cc-btn-icon"
               [disabled]="store.gradientStops().length <= 2"
-              title="Remove stop"
-              aria-label="Remove stop"
+              [title]="i18n.t('gradient.removeStop')"
+              [attr.aria-label]="i18n.t('gradient.removeStop')"
               (click)="removeStop(stop.id)"
             >
               ×
@@ -205,18 +222,18 @@
 
     <div class="code-panel">
       <div class="panel-head">
-        <span class="panel-label">CSS Output</span>
+        <span class="panel-label">{{ i18n.t('gradient.cssOutput') }}</span>
         <button
           type="button"
           class="cc-btn cc-btn-primary"
           (click)="store.copyValue(cssCode(), 'CSS')"
         >
-          Copy CSS
+          {{ i18n.t('gradient.copyCss') }}
         </button>
       </div>
       <div class="editor-box">
         <app-code-editor
-          label="Generated gradient CSS"
+          [label]="i18n.t('gradient.cssEditorLabel')"
           language="CSS"
           [readonly]="true"
           [value]="cssCode()"

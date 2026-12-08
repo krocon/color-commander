@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import {
   base64ToBytes,
   bytesToBase64,
   FileInputPayload,
   WebsiteFetchResult,
 } from '../extract/document-extractor';
+import { I18nService } from '../i18n/i18n.service';
 
 interface TauriPickedFile {
   name: string;
@@ -28,6 +29,7 @@ type EyeDropperCtor = new () => { open(): Promise<{ sRGBHex: string }> };
  */
 @Injectable({ providedIn: 'root' })
 export class PlatformService {
+  private readonly i18n = inject(I18nService);
   readonly isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
   get supportsEyeDropper(): boolean {
@@ -47,12 +49,10 @@ export class PlatformService {
     try {
       resp = await fetch(normalized, { mode: 'cors' });
     } catch {
-      throw new Error(
-        'Direct browser fetch was blocked by CORS. Use the Color Commander desktop app (Tauri) for any live URL, or save/paste the page HTML/CSS here.',
-      );
+      throw new Error(this.i18n.t('platform.corsBlocked'));
     }
     if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status} while fetching ${normalized}`);
+      throw new Error(this.i18n.t('platform.httpError', { status: resp.status, url: normalized }));
     }
     const contentType = (resp.headers.get('content-type') ?? '').toLowerCase();
     const text = await resp.text();
@@ -89,7 +89,7 @@ export class PlatformService {
           stylesheets.push({ url: sheetUrl, css: await sResp.text() });
         }
       } catch {
-        warnings.push(`Browser CORS skipped external stylesheet: ${m[1]}`);
+        warnings.push(this.i18n.t('platform.corsSkippedStylesheet', { href: m[1] }));
       }
     }
 

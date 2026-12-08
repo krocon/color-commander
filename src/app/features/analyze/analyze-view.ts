@@ -13,6 +13,7 @@ import {
   renderSwatchSheetCanvas,
 } from '../../core/color/color-export';
 import { SAMPLE_DESIGN_SYSTEM_CSS } from '../../core/data/curated-palettes';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { PaletteStore } from '../../core/state/palette.store';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -33,6 +34,7 @@ export class AnalyzeViewComponent {
   protected readonly store = inject(PaletteStore);
   protected readonly platform = inject(PlatformService);
   protected readonly theme = inject(ThemeService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly viewMode = signal<AnalyzeViewMode>('cards');
   protected readonly exportFormat = signal<ExportFormat>('css');
@@ -82,12 +84,12 @@ export class AnalyzeViewComponent {
   protected onAnalyzePaste(): void {
     const text = this.pasteDraft().trim();
     if (!text) return;
-    this.store.analyzeCodeText(text, 'Pasted Stylesheet / Code');
+    this.store.analyzeCodeText(text, this.i18n.t('store.pastedCodeLabel'));
     this.showPasteDrawer.set(false);
   }
 
   protected onLoadSample(): void {
-    this.store.analyzeCodeText(SAMPLE_DESIGN_SYSTEM_CSS, 'Sample Design System');
+    this.store.analyzeCodeText(SAMPLE_DESIGN_SYSTEM_CSS, this.i18n.t('store.sampleTitle'));
   }
 
   protected onSortChange(event: Event): void {
@@ -191,14 +193,15 @@ export class AnalyzeViewComponent {
   protected async onSaveExportCode(): Promise<void> {
     const b = this.exportBundle();
     const slug = this.safeSlug(this.store.analysis().title);
+    const filename = `${slug}.${b.extension}`;
     const ok = await this.platform.saveFile(
-      `${slug}.${b.extension}`,
+      filename,
       b.code,
       b.mime,
-      `${this.exportFormat().toUpperCase()} File`,
+      this.i18n.t('analyze.fileFilterLabel', { format: this.exportFormat().toUpperCase() }),
       [b.extension.split('.').pop() ?? 'txt'],
     );
-    if (ok) this.store.notify(`Saved ${slug}.${b.extension}`);
+    if (ok) this.store.notify(this.i18n.t('analyze.savedFileToast', { filename }));
   }
 
   protected async onDownloadAse(): Promise<void> {
@@ -206,14 +209,15 @@ export class AnalyzeViewComponent {
     if (colors.length === 0) return;
     const ase = buildAseBinary(colors, this.store.analysis().title);
     const slug = this.safeSlug(this.store.analysis().title);
+    const filename = `${slug}.ase`;
     const ok = await this.platform.saveFile(
-      `${slug}.ase`,
+      filename,
       ase,
       'application/octet-stream',
-      'Adobe Swatch Exchange',
+      this.i18n.t('analyze.aseFilter'),
       ['ase'],
     );
-    if (ok) this.store.notify(`Exported ${slug}.ase`);
+    if (ok) this.store.notify(this.i18n.t('analyze.exportedFileToast', { filename }));
   }
 
   protected async onCopyPngSheet(): Promise<void> {
@@ -225,7 +229,9 @@ export class AnalyzeViewComponent {
       this.theme.isDark(),
     );
     const ok = await this.platform.copyCanvasPng(canvas);
-    this.store.notify(ok ? 'Copied swatch sheet PNG to clipboard' : 'Could not copy PNG image');
+    this.store.notify(
+      ok ? this.i18n.t('analyze.copiedPngToast') : this.i18n.t('analyze.copyPngFailedToast'),
+    );
   }
 
   protected async onDownloadPngSheet(): Promise<void> {
@@ -240,14 +246,15 @@ export class AnalyzeViewComponent {
     if (!blob) return;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const slug = this.safeSlug(this.store.analysis().title);
+    const filename = `${slug}-palette.png`;
     const ok = await this.platform.saveFile(
-      `${slug}-palette.png`,
+      filename,
       bytes,
       'image/png',
-      'PNG Image',
+      this.i18n.t('analyze.pngFilter'),
       ['png'],
     );
-    if (ok) this.store.notify(`Saved ${slug}-palette.png`);
+    if (ok) this.store.notify(this.i18n.t('analyze.savedFileToast', { filename }));
   }
 
   protected onSendToWheel(): void {

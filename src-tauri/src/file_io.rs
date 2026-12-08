@@ -55,22 +55,29 @@ pub fn mime_from_extension(path: &Path) -> &'static str {
 }
 
 pub fn pick_files_sync() -> Result<Vec<PickedFile>, String> {
+    let labels = crate::i18n::file_filter_labels(crate::i18n::current_locale());
     let dialog = rfd::FileDialog::new()
         .add_filter(
-            "Supported Documents & Images",
+            labels.supported_all,
             &[
                 "pdf", "png", "jpg", "jpeg", "webp", "gif", "avif", "bmp", "svg", "html", "htm",
                 "css", "scss", "less", "json", "docx", "pptx", "xlsx", "odt", "odp", "ase", "gpl",
                 "txt", "md",
             ],
         )
-        .add_filter("PDF Documents", &["pdf"])
+        .add_filter(labels.pdf_documents, &["pdf"])
         .add_filter(
-            "Images & SVG",
+            labels.images_svg,
             &["png", "jpg", "jpeg", "webp", "svg", "gif"],
         )
-        .add_filter("Web & Stylesheets", &["html", "htm", "css", "scss", "json"])
-        .add_filter("Office Documents", &["docx", "pptx", "xlsx", "odt", "odp"]);
+        .add_filter(
+            labels.web_stylesheets,
+            &["html", "htm", "css", "scss", "json"],
+        )
+        .add_filter(
+            labels.office_documents,
+            &["docx", "pptx", "xlsx", "odt", "odp"],
+        );
 
     let Some(paths) = dialog.pick_files() else {
         return Ok(Vec::new());

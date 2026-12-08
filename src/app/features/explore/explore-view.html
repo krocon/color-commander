@@ -1,18 +1,18 @@
 <div class="explore-layout">
   <header class="explore-header">
     <div class="header-left">
-      <h1 class="studio-heading">Explore Palettes</h1>
+      <h1 class="studio-heading">{{ i18n.t('explore.heading') }}</h1>
       <input
         type="search"
         class="cc-input search-input"
-        placeholder="Search by name, tag, mood, or #hex…"
-        aria-label="Search curated palettes"
+        [placeholder]="i18n.t('explore.searchPlaceholder')"
+        [attr.aria-label]="i18n.t('explore.searchAria')"
         [value]="search()"
         (input)="search.set($any($event.target).value)"
       />
     </div>
 
-    <div class="category-bar" role="group" aria-label="Palette categories">
+    <div class="category-bar" role="group" [attr.aria-label]="i18n.t('explore.categoriesAria')">
       @for (cat of categories(); track cat) {
         <button
           type="button"
@@ -20,16 +20,16 @@
           [attr.aria-pressed]="selectedCategory() === cat"
           (click)="selectedCategory.set(cat)"
         >
-          {{ cat }}
+          {{ i18n.categoryLabel(cat) }}
         </button>
       }
     </div>
   </header>
 
   @if (filteredPalettes().length === 0) {
-    <div class="empty-state">No palettes match "{{ search() }}".</div>
+    <div class="empty-state">{{ i18n.t('explore.emptyState', { query: search() }) }}</div>
   } @else {
-    <section class="palette-grid" aria-label="Palette collection">
+    <section class="palette-grid" [attr.aria-label]="i18n.t('explore.collectionAria')">
       @for (p of filteredPalettes(); track p.id) {
         <article class="palette-card">
           <div class="card-stripes">
@@ -38,8 +38,8 @@
                 type="button"
                 class="card-stripe cc-swatch-surface"
                 [style.background-color]="hex"
-                [title]="'Copy ' + hex"
-                [attr.aria-label]="'Copy ' + hex"
+                [title]="i18n.t('explore.copyHex', { hex })"
+                [attr.aria-label]="i18n.t('explore.copyHex', { hex })"
                 (click)="onCopySwatch(hex)"
               >
                 <span class="stripe-tooltip cc-mono">{{ hex }}</span>
@@ -50,17 +50,25 @@
           <div class="card-footer">
             <div class="card-title-row">
               <strong class="card-name">{{ p.name }}</strong>
-              <span class="card-cat">{{ p.category }}</span>
+              <span class="card-cat">{{ i18n.categoryLabel(p.category) }}</span>
             </div>
 
             <div class="card-actions">
-              <button type="button" class="mini-btn" (click)="onLoadInWheel(p)">Wheel</button>
-              <button type="button" class="mini-btn" (click)="onLoadInAnalyze(p)">Inspect</button>
-              <button type="button" class="mini-btn" (click)="onLoadInGradient(p)">Gradient</button>
-              <button type="button" class="mini-btn" (click)="onLoadInContrast(p)">Contrast</button>
+              <button type="button" class="mini-btn" (click)="onLoadInWheel(p)">
+                {{ i18n.t('analyze.handoffWheel') }}
+              </button>
+              <button type="button" class="mini-btn" (click)="onLoadInAnalyze(p)">
+                {{ i18n.t('explore.inspect') }}
+              </button>
+              <button type="button" class="mini-btn" (click)="onLoadInGradient(p)">
+                {{ i18n.t('analyze.handoffGradient') }}
+              </button>
+              <button type="button" class="mini-btn" (click)="onLoadInContrast(p)">
+                {{ i18n.t('analyze.handoffContrast') }}
+              </button>
               @if (p.custom) {
                 <button type="button" class="mini-btn mini-btn-danger" (click)="onDeleteSaved(p)">
-                  Delete
+                  {{ i18n.t('explore.delete') }}
                 </button>
               }
             </div>

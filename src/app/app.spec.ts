@@ -192,4 +192,39 @@ describe('App', () => {
     desktopHandler!('https://angular.dev/');
     expect(analyzeUrlSpy).toHaveBeenCalledWith('https://angular.dev/');
   });
+
+  it('switches UI language live via the header language selector', () => {
+    localStorage.removeItem('color-commander-language');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelector<HTMLSelectElement>('#cc-lang-select');
+    expect(select).not.toBeNull();
+
+    select!.value = 'de';
+    select!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const deTabs = Array.from(el.querySelectorAll('.nav-tab')).map((b) => b.textContent?.trim());
+    expect(deTabs).toEqual(['Analysieren', 'Farbrad', 'Bild', 'Verlauf', 'Kontrast', 'Entdecken']);
+    expect(document.documentElement.lang).toBe('de');
+
+    select!.value = 'ru';
+    select!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const ruTabs = Array.from(el.querySelectorAll('.nav-tab')).map((b) => b.textContent?.trim());
+    expect(ruTabs).toEqual([
+      'Анализ',
+      'Цветовой круг',
+      'Изображение',
+      'Градиент',
+      'Контраст',
+      'Обзор',
+    ]);
+    expect(document.documentElement.lang).toBe('ru');
+
+    select!.value = 'system';
+    select!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    localStorage.removeItem('color-commander-language');
+  });
 });

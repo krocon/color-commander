@@ -8,11 +8,13 @@
         <i style="background: #00a878"></i>
       </span>
       <span class="brand-name">Color Commander</span>
-      <span class="runtime-tag cc-mono">{{ platform.isDesktop ? 'DESKTOP' : 'WEB' }}</span>
+      <span class="runtime-tag cc-mono">{{
+        platform.isDesktop ? i18n.t('app.runtimeDesktop') : i18n.t('app.runtimeWeb')
+      }}</span>
     </div>
 
-    <nav class="main-nav" aria-label="Studio tools">
-      @for (tab of navTabs; track tab.id) {
+    <nav class="main-nav" [attr.aria-label]="i18n.t('app.navAria')">
+      @for (tab of navTabs(); track tab.id) {
         <button
           type="button"
           class="nav-tab"
@@ -30,8 +32,8 @@
       <button
         type="button"
         class="palette-pill"
-        title="Active studio palette — click to open Color Wheel"
-        aria-label="Open active studio palette in Color Wheel"
+        [title]="i18n.t('app.palettePillTitle')"
+        [attr.aria-label]="i18n.t('app.palettePillAria')"
         (click)="setSection('wheel')"
       >
         @for (hex of store.workingPalette(); track $index) {
@@ -43,8 +45,8 @@
         <button
           type="button"
           class="cc-btn cc-btn-icon"
-          title="Pick color from screen (Eyedropper)"
-          aria-label="Pick color from screen"
+          [title]="i18n.t('app.eyedropperTitle')"
+          [attr.aria-label]="i18n.t('app.eyedropperAria')"
           (click)="onEyedropper()"
         >
           <svg
@@ -65,13 +67,27 @@
         </button>
       }
 
+      <label class="cc-sr-only" for="cc-lang-select">{{ i18n.t('app.langAria') }}</label>
+      <select
+        id="cc-lang-select"
+        class="cc-select lang-select"
+        [title]="i18n.t('app.langTitle')"
+        [attr.aria-label]="i18n.t('app.langAria')"
+        [value]="i18n.setting()"
+        (change)="onLanguageChange($event)"
+      >
+        @for (opt of i18n.options; track opt.value) {
+          <option [value]="opt.value" [attr.lang]="opt.lang ?? null">{{ opt.label }}</option>
+        }
+      </select>
+
       <button
         type="button"
         class="cc-btn cc-btn-icon"
-        [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-        [title]="
-          theme.isDark() ? 'Switch to light theme (#ffffff)' : 'Switch to dark theme (#000000)'
+        [attr.aria-label]="
+          theme.isDark() ? i18n.t('app.themeToLightAria') : i18n.t('app.themeToDarkAria')
         "
+        [title]="theme.isDark() ? i18n.t('app.themeToLightTitle') : i18n.t('app.themeToDarkTitle')"
         (click)="toggleTheme()"
       >
         @if (theme.isDark()) {

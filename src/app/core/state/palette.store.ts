@@ -18,6 +18,7 @@ import {
 } from '../extract/document-extractor';
 import { extractUrlFromShortcutFile } from '../extract/drop-url';
 import { extractPaletteFromPixels, imageToPixelData } from '../extract/image-extractor';
+import { I18nService } from '../i18n/i18n.service';
 import { PlatformService } from '../platform/platform.service';
 
 export type AppSection = 'analyze' | 'wheel' | 'image' | 'gradient' | 'contrast' | 'explore';
@@ -27,6 +28,7 @@ const SAVED_PALETTES_KEY = 'color-commander-saved-palettes';
 @Injectable({ providedIn: 'root' })
 export class PaletteStore {
   private readonly platform = inject(PlatformService);
+  private readonly i18n = inject(I18nService);
 
   readonly activeSection = signal<AppSection>('analyze');
   readonly busy = signal(false);
@@ -37,7 +39,7 @@ export class PaletteStore {
   // Analyze workspace state
   readonly urlInput = signal<string>('');
   readonly analysis = signal<AnalysisResult>(
-    analyzePastedCode(SAMPLE_DESIGN_SYSTEM_CSS, 'Sample Design System'),
+    analyzePastedCode(SAMPLE_DESIGN_SYSTEM_CSS, this.i18n.t('store.sampleTitle')),
   );
   readonly sortMode = signal<ColorSortMode>('frequency');
   readonly mergeThreshold = signal<number>(0); // 0..0.08 OKLab distance
@@ -94,11 +96,11 @@ export class PaletteStore {
     '#cccccc',
     '#056c5c',
   ]);
-  readonly workingPaletteName = signal<string>('Studio Palette');
+  readonly workingPaletteName = signal<string>(this.i18n.t('store.studioPaletteName'));
 
   // Shared Image preview for Image Extractor & Gradient from Image (populated from URL screenshot, PDF, SVG, or Image)
   readonly studioImageDataUrl = signal<string | null>(null);
-  readonly studioImageName = signal<string>('Sample Artwork');
+  readonly studioImageName = signal<string>(this.i18n.t('store.sampleArtworkName'));
   readonly studioImageSource = signal<'sample' | 'url' | 'pdf' | 'svg' | 'image'>('sample');
   readonly studioImageUrl = signal<string | null>(null);
   readonly screenshotBusy = signal(false);
@@ -134,7 +136,13 @@ export class PaletteStore {
 
   async copyValue(value: string, label?: string): Promise<void> {
     const ok = await this.platform.copyText(value);
-    this.notify(ok ? `Copied ${label ? `${label}: ` : ''}${value}` : 'Clipboard copy failed');
+    this.notify(
+      ok
+        ? label
+          ? this.i18n.t('store.copiedLabeled', { label, value })
+          : this.i18n.t('store.copiedValue', { value })
+        : this.i18n.t('store.copyFailed'),
+    );
   }
 
   /** Selects a color tile using classic desktop modifiers (Click, Cmd/Ctrl+Click, Shift+Click range). */
@@ -222,12 +230,10 @@ export class PaletteStore {
     const ok = await this.platform.copyHtml(html, plain);
     const countLabel =
       this.selectedCount() > 0
-        ? `${targets.length} selected ${targets.length === 1 ? 'tile' : 'tiles'}`
-        : `all ${targets.length} tiles`;
+        ? this.i18n.plural('store.selectedTile', targets.length)
+        : this.i18n.plural('store.allTiles', targets.length);
     this.notify(
-      ok
-        ? `Copied ${countLabel} as HTML (ready to paste into Gmail)`
-        : 'HTML clipboard copy failed',
+      ok ? this.i18n.t('store.copiedHtml', { countLabel }) : this.i18n.t('store.copiedHtmlFailed'),
     );
   }
 
@@ -238,7 +244,7 @@ export class PaletteStore {
     this.urlInput.set(trimmed);
     this.activeSection.set('analyze');
     this.busy.set(true);
-    this.busyLabel.set(`Fetching ${trimmed}…`);
+    this.busyLabel.set(this.i18n.t('store.fetchingUrl', { url: trimmed }));
     this.error.set(null);
     this.screenshotError.set(null);
 
@@ -257,7 +263,10 @@ export class PaletteStore {
       this.activeSection.set('analyze');
       this.syncTopPaletteFromAnalysis(result);
       this.notify(
-        `Extracted ${result.colors.length} colors & ${result.cssVariables.length} CSS variables`,
+        this.i18n.t('store.extractedSummary', {
+          colors: this.i18n.plural('store.colorCount', result.colors.length),
+          vars: this.i18n.plural('store.cssVarCount', result.cssVariables.length),
+        }),
       );
       // If the parallel screenshot already resolved before fetchWebsite finished, attach it now
       if (shotPromise) {
@@ -283,9 +292,7 @@ export class PaletteStore {
     const trimmed = url.trim();
     if (!trimmed) return;
     if (!this.platform.isDesktop) {
-      this.screenshotError.set(
-        'Live website screenshots require the Color Commander desktop app (Tauri).',
-      );
+      this.screenshotError.set(this.i18n.t('store.screenshotDesktopOnly'));
       return;
     }
     const epoch = ++this.analysisEpoch;
@@ -299,7 +306,11 @@ export class PaletteStore {
       if (this.analysis().sourceType === 'url' && this.analysis().sourceLabel === trimmed) {
         this.analysis.update((cur) => ({ ...cur, previewDataUrl: dataUrl }));
       }
-      this.notify(`Screenshot captured (${this.screenshotEngine() ?? 'headless'})`);
+      this.notify(
+        this.i18n.t('store.screenshotCaptured', {
+          engine: this.screenshotEngine() ?? this.i18n.t('store.screenshotEngineHeadless'),
+        }),
+      );
     }
   }
 
@@ -312,7 +323,7 @@ export class PaletteStore {
     }
     const epoch = ++this.analysisEpoch;
     this.busy.set(true);
-    this.busyLabel.set(`Analyzing ${files[0].name}…`);
+    this.busyLabel.set(this.i18n.t('store.analyzingFile', { name: files[0].name }));
     this.error.set(null);
     this.screenshotBusy.set(false);
     this.screenshotError.set(null);
@@ -338,7 +349,12 @@ export class PaletteStore {
       }
       this.syncTopPaletteFromAnalysis(result);
       this.activeSection.set('analyze');
-      this.notify(`Analyzed ${result.title} — ${result.colors.length} colors found`);
+      this.notify(
+        this.i18n.t('store.analyzedFile', {
+          title: result.title,
+          colors: this.i18n.plural('store.colorCount', result.colors.length),
+        }),
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.error.set(msg);
@@ -361,7 +377,7 @@ export class PaletteStore {
     }
   }
 
-  analyzeCodeText(code: string, label = 'Custom Code'): void {
+  analyzeCodeText(code: string, label = this.i18n.t('store.customCodeLabel')): void {
     this.error.set(null);
     const result = analyzePastedCode(code, label);
     this.analysis.set(result);
@@ -369,7 +385,10 @@ export class PaletteStore {
     this.selectedColorId.set(result.colors[0]?.id ?? null);
     this.syncTopPaletteFromAnalysis(result);
     this.notify(
-      `Parsed ${result.colors.length} colors & ${result.cssVariables.length} CSS variables`,
+      this.i18n.t('store.parsedCode', {
+        colors: this.i18n.plural('store.colorCount', result.colors.length),
+        vars: this.i18n.plural('store.cssVarCount', result.cssVariables.length),
+      }),
     );
   }
 
@@ -402,7 +421,7 @@ export class PaletteStore {
     this.workingPalette.set(five);
     if (name) this.workingPaletteName.set(name);
     this.activeSection.set('wheel');
-    this.notify('Loaded palette into Color Wheel');
+    this.notify(this.i18n.t('store.loadedWheel'));
   }
 
   sendToGradient(hexes: readonly string[]): void {
@@ -415,7 +434,7 @@ export class PaletteStore {
     }));
     this.gradientStops.set(stops);
     this.activeSection.set('gradient');
-    this.notify('Loaded colors into Gradient Studio');
+    this.notify(this.i18n.t('store.loadedGradient'));
   }
 
   sendToContrast(fg: string, bg?: string): void {
@@ -425,7 +444,7 @@ export class PaletteStore {
   }
 
   saveCurrentPalette(name: string, colors: readonly string[]): void {
-    const trimmed = name.trim() || 'Untitled Palette';
+    const trimmed = name.trim() || this.i18n.t('store.untitledPalette');
     const entry: CuratedPalette = {
       id: `custom-${Date.now()}`,
       name: trimmed,
@@ -437,24 +456,27 @@ export class PaletteStore {
     const next = [entry, ...this.savedPalettes()];
     this.savedPalettes.set(next);
     this.persistSavedPalettes(next);
-    this.notify(`Saved "${trimmed}" to Explore`);
+    this.notify(this.i18n.t('store.savedToExplore', { name: trimmed }));
   }
 
   deleteSavedPalette(id: string): void {
     const next = this.savedPalettes().filter((p) => p.id !== id);
     this.savedPalettes.set(next);
     this.persistSavedPalettes(next);
-    this.notify('Removed saved palette');
+    this.notify(this.i18n.t('store.removedSaved'));
   }
 
   async pickEyedropperColor(): Promise<void> {
     const hex = await this.platform.pickScreenColor();
     if (!hex) return;
-    await this.copyValue(hex, 'Picked');
+    await this.copyValue(hex, this.i18n.t('store.pickedLabel'));
     const current = this.analysis();
     const rgb = parseColor(hex);
     if (rgb) {
-      const info = buildColorInfo(rgb, { count: 1, sources: ['Eyedropper'] });
+      const info = buildColorInfo(rgb, {
+        count: 1,
+        sources: [this.i18n.t('store.eyedropperSource')],
+      });
       const exists = current.colors.some((c) => c.hex === info.hex);
       if (!exists) {
         this.analysis.set({
@@ -512,7 +534,7 @@ export class PaletteStore {
             height,
             10,
             'dominant',
-            'Screenshot',
+            this.i18n.t('store.screenshotSource'),
           );
           if (visual.colors.length > 0) {
             this.analysis.update((cur) => {
@@ -530,8 +552,8 @@ export class PaletteStore {
     const engine = this.screenshotEngine();
     this.notify(
       engine
-        ? `Screenshot captured (${engine}) — ready in Image & Gradient`
-        : 'Website screenshot ready in Image & Gradient',
+        ? this.i18n.t('store.screenshotReadyWithEngine', { engine })
+        : this.i18n.t('store.screenshotReady'),
     );
   }
 

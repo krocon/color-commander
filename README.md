@@ -1,3 +1,5 @@
+> **[English](README.md)** · [Deutsch](README-de.md) · [Français](README-fr.md) · [Español](README-es.md) · [Polski](README-pl.md) · [Русский](README-ru.md)
+
 <div align="center">
   <img src="public/app-icon.png" alt="Color Commander icon" width="84" height="84" />
   <h1>Color Commander</h1>
@@ -106,6 +108,11 @@ Prebuilt native desktop installers for **macOS**, **Windows**, and **Linux** are
 - **Gradient Studio:** Linear, Radial, and Conic multi-stop gradients with modern CSS color-space interpolation (`in oklch`, `in oklab`, `in srgb`, `in hsl`), image-pin extraction, and CSS / PNG / SVG export.
 - **Contrast Analyzer:** Real-time **WCAG 2.1 (AA/AAA)** and **APCA `Lc`** checker with typography/UI previews, accessible lightness auto-fix suggestions, and an interactive **N×N Palette Contrast Matrix**.
 - **Explore:** Searchable curated palettes plus persistent local user-saved palettes.
+
+### Multilingual UI & Adaptive Theme
+
+- **6-Language Interface:** Built-in localization for **German (`de`)**, **English (`en`)**, **French (`fr`)**, **Spanish (`es`)**, **Polish (`pl`)**, and **Russian (`ru`)**, featuring automatic OS/browser `System` language detection, instant live switching without reload, and English fallback.
+- **Adaptive Light & Dark Mode:** Pure `#ffffff` Light and `#000000` Dark canvases that automatically follow your system theme with a one-click toggle.
 
 ---
 

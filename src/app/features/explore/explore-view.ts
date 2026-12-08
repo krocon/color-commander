@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CuratedPalette } from '../../core/color/color.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { PaletteStore } from '../../core/state/palette.store';
 
 @Component({
@@ -10,6 +11,7 @@ import { PaletteStore } from '../../core/state/palette.store';
 })
 export class ExploreViewComponent {
   protected readonly store = inject(PaletteStore);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly search = signal('');
   protected readonly selectedCategory = signal<string>('All');
@@ -34,6 +36,7 @@ export class ExploreViewComponent {
       return (
         p.name.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
+        this.i18n.categoryLabel(p.category).toLowerCase().includes(q) ||
         p.tags.some((t) => t.toLowerCase().includes(q)) ||
         p.colors.some((c) => c.toLowerCase().includes(q))
       );

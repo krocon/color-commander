@@ -1,6 +1,7 @@
 //! Thin Tauri command layer bridging the frontend to pure Rust modules.
 
 use crate::file_io::{PickedFile, SaveFileRequest, pick_files_sync, save_file_sync};
+use crate::i18n;
 use crate::screenshot::{
     ScreenshotPayload, capture_website_screenshot as do_capture_website_screenshot,
 };
@@ -24,6 +25,11 @@ pub fn get_app_info() -> AppInfo {
         os: std::env::consts::OS.to_owned(),
         arch: std::env::consts::ARCH.to_owned(),
     }
+}
+
+#[tauri::command]
+pub fn set_language(language: String) -> String {
+    i18n::set_locale_setting(&language).as_code().to_owned()
 }
 
 #[tauri::command]

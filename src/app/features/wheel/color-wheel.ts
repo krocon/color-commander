@@ -21,6 +21,7 @@ import {
   rgbToOklch,
   simulateCvd,
 } from '../../core/color/color-math';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { PaletteStore } from '../../core/state/palette.store';
 
 interface HarmonyOption {
@@ -39,28 +40,29 @@ const WHEEL_RADIUS = WHEEL_SIZE / 2 - 10;
 })
 export class ColorWheelComponent implements AfterViewInit {
   protected readonly store = inject(PaletteStore);
+  protected readonly i18n = inject(I18nService);
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('wheelCanvas');
 
-  protected readonly harmonies: readonly HarmonyOption[] = [
-    { id: 'analogous', label: 'Analogous' },
-    { id: 'monochromatic', label: 'Mono' },
-    { id: 'triad', label: 'Triad' },
-    { id: 'complementary', label: 'Comp.' },
-    { id: 'split-complementary', label: 'Split Comp.' },
-    { id: 'double-split', label: 'Double Split' },
-    { id: 'square', label: 'Square' },
-    { id: 'compound', label: 'Compound' },
-    { id: 'shades', label: 'Shades' },
-    { id: 'custom', label: 'Custom' },
-  ];
+  protected readonly harmonies = computed<readonly HarmonyOption[]>(() => [
+    { id: 'analogous', label: this.i18n.t('wheel.harmony.analogous') },
+    { id: 'monochromatic', label: this.i18n.t('wheel.harmony.monochromatic') },
+    { id: 'triad', label: this.i18n.t('wheel.harmony.triad') },
+    { id: 'complementary', label: this.i18n.t('wheel.harmony.complementary') },
+    { id: 'split-complementary', label: this.i18n.t('wheel.harmony.splitComplementary') },
+    { id: 'double-split', label: this.i18n.t('wheel.harmony.doubleSplit') },
+    { id: 'square', label: this.i18n.t('wheel.harmony.square') },
+    { id: 'compound', label: this.i18n.t('wheel.harmony.compound') },
+    { id: 'shades', label: this.i18n.t('wheel.harmony.shades') },
+    { id: 'custom', label: this.i18n.t('wheel.harmony.custom') },
+  ]);
 
-  protected readonly cvdModes: readonly { id: CvdMode; label: string }[] = [
-    { id: 'none', label: 'Normal Vision' },
-    { id: 'protanopia', label: 'Protanopia (Red-blind)' },
-    { id: 'deuteranopia', label: 'Deuteranopia (Green-blind)' },
-    { id: 'tritanopia', label: 'Tritanopia (Blue-blind)' },
-    { id: 'achromatopsia', label: 'Achromatopsia (Mono)' },
-  ];
+  protected readonly cvdModes = computed<readonly { id: CvdMode; label: string }[]>(() => [
+    { id: 'none', label: this.i18n.t('wheel.cvd.none') },
+    { id: 'protanopia', label: this.i18n.t('wheel.cvd.protanopia') },
+    { id: 'deuteranopia', label: this.i18n.t('wheel.cvd.deuteranopia') },
+    { id: 'tritanopia', label: this.i18n.t('wheel.cvd.tritanopia') },
+    { id: 'achromatopsia', label: this.i18n.t('wheel.cvd.achromatopsia') },
+  ]);
 
   protected readonly harmonyMode = signal<HarmonyMode>('custom');
   protected readonly cvdMode = signal<CvdMode>('none');
