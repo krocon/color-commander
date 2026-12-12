@@ -105,7 +105,7 @@ jobs:
               '| **Windows** | `-setup.exe` (NSIS) / `.msi` | x64 |',
               '| **Linux** | `.AppImage` / `.deb` / `.rpm` | x64 |',
               '',
-              '> **macOS note:** This open-source build is unsigned. On first launch, right-click the app and choose **Open**, or run `xattr -cr "/Applications/Color Commander.app"`.',
+              '> **macOS note:** The app is signed with an Apple Developer ID and notarized by Apple.',
               '',
             ].join('\n');
 
