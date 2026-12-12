@@ -43,10 +43,7 @@ Gotowe natywne instalatory desktopowe dla systemów **macOS**, **Windows** oraz 
 | **Windows** | `-setup.exe` (NSIS) / `.msi` | `x64` |
 | **Linux** | `.AppImage` / `.deb` / `.rpm` | `x64` |
 
-> **Uwaga dla macOS:** Ponieważ wydanie open source nie jest obecnie podpisane cyfrowo, macOS Gatekeeper może wyświetlić ostrzeżenie przy pierwszym uruchomieniu. Otwórz aplikację przez **Prawy przycisk myszy → Otwórz** albo usuń atrybut kwarantanny po przeniesieniu jej do `/Applications`:
-> ```bash
-> xattr -cr "/Applications/Color Commander.app"
-> ```
+> **Uwaga dla macOS:** Aplikacja dla macOS jest podpisana certyfikatem Apple Developer ID i notaryzowana przez Apple, dlatego otwiera się jak każda inna aplikacja, bez ostrzeżenia Gatekeepera.
 
 ---
 

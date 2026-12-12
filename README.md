@@ -43,10 +43,7 @@ Prebuilt native desktop installers for **macOS**, **Windows**, and **Linux** are
 | **Windows** | `-setup.exe` (NSIS) / `.msi` | `x64` |
 | **Linux** | `.AppImage` / `.deb` / `.rpm` | `x64` |
 
-> **macOS note:** Because the open-source release is currently unsigned, macOS Gatekeeper may show a warning on first launch. Open the app via **Right-click → Open**, or clear the quarantine flag after moving it to `/Applications`:
-> ```bash
-> xattr -cr "/Applications/Color Commander.app"
-> ```
+> **macOS note:** The macOS app is signed with an Apple Developer ID and notarized by Apple, so it opens like any other app without a Gatekeeper warning.
 
 ---
 

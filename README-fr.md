@@ -43,10 +43,7 @@ Les installateurs natifs précompilés pour **macOS**, **Windows** et **Linux** 
 | **Windows** | `-setup.exe` (NSIS) / `.msi` | `x64` |
 | **Linux** | `.AppImage` / `.deb` / `.rpm` | `x64` |
 
-> **Remarque macOS :** La version open source n'étant pas encore signée, macOS Gatekeeper peut afficher un avertissement au premier lancement. Ouvrez l'application via **Clic droit → Ouvrir**, ou supprimez l'attribut de quarantaine après l'avoir déplacée dans `/Applications` :
-> ```bash
-> xattr -cr "/Applications/Color Commander.app"
-> ```
+> **Remarque macOS :** L'application macOS est signée avec un Apple Developer ID et notarisée par Apple ; elle s'ouvre donc comme n'importe quelle autre application, sans avertissement de Gatekeeper.
 
 ---
 

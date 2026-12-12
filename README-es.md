@@ -43,10 +43,7 @@ Los instaladores nativos precompilados para **macOS**, **Windows** y **Linux** e
 | **Windows** | `-setup.exe` (NSIS) / `.msi` | `x64` |
 | **Linux** | `.AppImage` / `.deb` / `.rpm` | `x64` |
 
-> **Nota para macOS:** Como la versión de código abierto actualmente no está firmada, macOS Gatekeeper puede mostrar una advertencia en el primer inicio. Abre la aplicación mediante **Clic derecho → Abrir**, o elimina el atributo de cuarentena tras moverla a `/Applications`:
-> ```bash
-> xattr -cr "/Applications/Color Commander.app"
-> ```
+> **Nota para macOS:** La aplicación de macOS está firmada con un Apple Developer ID y notarizada por Apple, por lo que se abre como cualquier otra aplicación, sin advertencia de Gatekeeper.
 
 ---
 
